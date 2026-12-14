@@ -1,13 +1,11 @@
-# FourSided
+# FourSidedCalculus
 
-## GitHub configuration
+These are my proofs in [Lean 4](https://lean-lang.org) for my document *Four-Sided Calculus: First Draft*.
 
-To set up your new GitHub repository, follow these steps:
+The document asks whether negation has a half: a step that, done twice, gives negation. It builds a proof system in which such a step can act: a sequent has four sides instead of two, negation moves a formula two sides and the half-step moves it one. The proofs here cover the calculus itself, its translation into multiplicative linear logic on twice the atoms, cut-elimination through that translation, which small rules can link the two halves of the calculus, ties between the halves, and a mark for holding whose rule depends on the side.
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+Some results of the document are proved only by hand or checked by a computer search; the document says which. Lean checks what is stated here, not the readings around it.
 
-After following the steps above, you can remove this section from the README file.
+## License
+
+Apache License 2.0; see `LICENSE`.
