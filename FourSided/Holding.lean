@@ -1,5 +1,5 @@
 /-
-Self-Duality and Half-Duality, section 6: holding as a mark that depends on the side.
+Self-Duality and Half-Duality, section 15: holding as a mark that depends on the side.
 
 Like the connectives of section 3.3, the mark μₘ has a rule that depends on the side it
 sits on: on two neighbouring sides it is a box (linear logic's !), on the other two it is
