@@ -20,3 +20,4 @@ import FourSided.TieCut
 import FourSided.TieShadow
 import FourSided.BothWays
 import FourSided.Holding
+import FourSided.ReversalNoSquare
