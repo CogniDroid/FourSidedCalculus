@@ -19,6 +19,12 @@ and not proved here; the file speaks only about these two kinds.
   has no half among the rearrangements of the cycle.
 * For `n ≤ 2` a reflection is also a rotation, so the statement needs `n ≥ 3`; `two_positions`
   shows the exception.
+
+## Known before
+
+The fact is standard: in the dihedral group of a regular polygon with `n ≥ 3` sides, a
+reflection or a rotation done twice is a rotation (see K. Conrad, *Dihedral Groups*,
+expository notes). This file gives a machine-checked proof.
 -/
 
 namespace ReversalNoSquare
