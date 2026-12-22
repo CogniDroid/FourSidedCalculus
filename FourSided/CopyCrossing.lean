@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+import FourSided.Definitions
+import FourSided.Crossing
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (a crossing that copies material).
 
 A crossing that takes ⊢ X on side 0 to ⊢ X ⅋ X on side 1 derives the empty sequent,
@@ -9,9 +18,6 @@ provable on side 3, so two cuts leave nothing. Mix is never used.
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
-import FourSided.Definitions
-import FourSided.Crossing
 
 namespace FourSided
 

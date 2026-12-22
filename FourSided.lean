@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
 import FourSided.Calculus
 import FourSided.Translation
 import FourSided.Definitions
@@ -26,3 +31,4 @@ import FourSided.ChainWeights
 import FourSided.GirardWeights
 import FourSided.TieDirection
 import FourSided.SelfDualUnprovable
+

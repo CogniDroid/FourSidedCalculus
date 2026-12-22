@@ -1,12 +1,18 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+import FourSided.Translation
+
+/-!
 Four-Sided Calculus: First Draft, section 8.1, with the odd move of section 8.5.
 
 A rule is written with variables for formulas and for the rest of the sequent, so it
 names no atom: it is atom-free by construction. A calculus extends section 3.2 by links,
 rules and, if wanted, Mix.
 -/
-import FourSided.Calculus
-import FourSided.Translation
 
 namespace FourSided
 

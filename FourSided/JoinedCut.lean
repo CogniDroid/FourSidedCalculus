@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+import FourSided.JoinedCopy
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (the joined copy loses cut-elimination).
 
 The calculus of `JoinedCopy.lean` without Mix: the rules of section 3.2 and the crossing
@@ -9,8 +17,6 @@ conclusion; this sequent has weight 6 and no twin.
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
-import FourSided.JoinedCopy
 
 namespace FourSided
 

@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Definitions
+import FourSided.MLLCut
+import FourSided.Backward
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (cut-elimination for the tie on atoms).
 
 The calculus of section 3.2 with the link ⊢ p@1, p@2 for every atom p has cut-elimination.
@@ -11,9 +20,6 @@ inner twin and never chains, so it is transitive for free.
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Definitions
-import FourSided.MLLCut
-import FourSided.Backward
 
 namespace FourSided
 

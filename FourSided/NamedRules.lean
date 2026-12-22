@@ -1,11 +1,17 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Definitions
+
+/-!
 Four-Sided Calculus: First Draft, sections 8.1, 8.5 and 8.7.
 
 The rules the paper names, written as rules with variables, and checked against what the
 paper says of them: linear or not, analytic or not, odd move or not. Each check is
 computed by Lean.
 -/
-import FourSided.Definitions
 
 namespace FourSided
 namespace Rule

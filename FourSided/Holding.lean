@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+
+/-!
 Self-Duality and Half-Duality, section 15: holding as a mark that depends on the side.
 
 Like the connectives of section 3.3, the mark μₘ has a rule that depends on the side it
@@ -11,7 +18,6 @@ The translation of section 4.2 carries over, now into linear logic with ! and ? 
 the atoms. Here: the translation, that a formula two sides on translates to the dual,
 and that every derivation translates rule by rule (the forward half).
 -/
-import FourSided.Calculus
 
 namespace FourSided
 

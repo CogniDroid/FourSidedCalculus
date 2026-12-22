@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+
+/-!
 Four-Sided Calculus: First Draft, sections 4.1 and 4.2.
 
 The translation into MLL on twice the atoms, and its first properties:
@@ -6,7 +13,6 @@ h done twice is ∼, h turns each connective into the next, a formula two sides 
 translates to the dual, and every derivation translates to a derivation in MLL
 (the forward half of section 4.2).
 -/
-import FourSided.Calculus
 
 namespace FourSided
 

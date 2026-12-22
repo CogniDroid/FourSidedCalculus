@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (a crossing that keeps its copies joined).
 
 The calculus of section 3.2 with one more rule: from ⊢ X on side 0 infer ⊢ X ⊗ X on side 1.
@@ -9,7 +16,6 @@ With Mix it derives the empty sequent.
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
 
 namespace FourSided
 

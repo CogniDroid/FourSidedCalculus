@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.AtomTie
+import FourSided.JoinedCopy
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (the tie on atoms as a shadow).
 
 The one-way tie ⊢ p@1, p@2 of `AtomTie.lean`, tested as a shadow cast from the outer half
@@ -13,8 +21,6 @@ onto the inner half:
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.AtomTie
-import FourSided.JoinedCopy
 
 namespace FourSided
 

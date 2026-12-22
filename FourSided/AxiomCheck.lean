@@ -1,8 +1,7 @@
 /-
-Which axioms the main results rest on. None may list `sorryAx`.
-
-Not imported by `FourSided.lean`, so the ordinary build stays quiet. Run on demand with
-  lake build FourSided.AxiomCheck
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
 -/
 import FourSided.HalfSlot
 import FourSided.Crossing
@@ -15,6 +14,13 @@ import FourSided.AtomTie
 import FourSided.TieCut
 import FourSided.TieShadow
 import FourSided.BothWays
+
+/-!
+Which axioms the main results rest on. None may list `sorryAx`.
+
+Not imported by `FourSided.lean`, so the ordinary build stays quiet. Run on demand with
+  lake build FourSided.AxiomCheck
+-/
 
 #print axioms FourSided.HalfSlot.balance
 #print axioms FourSided.HalfSlot.quarter_unbalanced

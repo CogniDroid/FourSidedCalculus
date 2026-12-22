@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Translation
+
+/-!
 Cut-elimination for MLL (Girard, 1987), needed for the backward half of section 4.2 of
 Four-Sided Calculus: First Draft.
 
@@ -6,7 +13,6 @@ The proof is the usual one: a cut on A is pushed upward through the derivation t
 A until A is made by its own rule, and then replaced by cuts on the parts of A. ⅋ can always
 be taken apart first (it is invertible), so the only principal case to treat is ⊗ against ⅋.
 -/
-import FourSided.Translation
 
 namespace FourSided
 namespace MLL

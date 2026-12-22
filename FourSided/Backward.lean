@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Definitions
+import FourSided.MLLCut
+
+/-!
 Four-Sided Calculus: First Draft, section 4.2, backward, and what follows from it.
 
 Take a derivation of the translation in MLL, rewrite it without cuts, and lift it rule by
@@ -6,8 +14,6 @@ rule: strip the signs h and ∼ from the front of the formula concerned, then a 
 lifts to the "and" rule on that side, a ⅋ rule to the "or" rule, and an axiom to an axiom.
 The lifted derivation uses no cut, so the four-sided calculus has cut-elimination.
 -/
-import FourSided.Definitions
-import FourSided.MLLCut
 
 namespace FourSided
 

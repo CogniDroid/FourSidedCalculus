@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+import FourSided.Definitions
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 ("A mark that stays the same on every side
 does not help").
 
@@ -8,8 +16,6 @@ sequent. With F the identity this is the unmarked tie.
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
-import FourSided.Definitions
 
 namespace FourSided
 

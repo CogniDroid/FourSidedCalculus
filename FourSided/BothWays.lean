@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.TieCut
+import FourSided.TieShadow
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (shadows falling both ways).
 
 Each atom carries a direction. An atom p with `dir p = true` casts its shadow from the outer
@@ -13,8 +21,6 @@ both, so no atom gets a synonym. Checked here:
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.TieCut
-import FourSided.TieShadow
 
 namespace FourSided
 

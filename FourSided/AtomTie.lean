@@ -1,4 +1,11 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (a one-way tie for atoms only).
 
 The calculus of section 3.2 with one more axiom for every atom: ⊢ p@1, p@2. With a cut it
@@ -13,7 +20,6 @@ to the identity gives it back. Checked here:
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
 
 namespace FourSided
 

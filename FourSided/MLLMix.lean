@@ -1,10 +1,16 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.MLLCut
+
+/-!
 Cut-elimination for MLL with Mix, as section 4.2 of Four-Sided Calculus: First Draft
 uses it ("the way back then uses cut-elimination for MLL with Mix"), and renaming of atoms.
 The proof is the one of `MLLCut`, with a case for Mix added to each step: a cut moves past
 a Mix as past any other rule.
 -/
-import FourSided.MLLCut
 
 namespace FourSided
 namespace MLL

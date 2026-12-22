@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+
 /-!
 # A formula that is its own negation cannot be proved
 

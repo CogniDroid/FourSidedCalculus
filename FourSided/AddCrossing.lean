@@ -1,4 +1,13 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Calculus
+import FourSided.Definitions
+import FourSided.Crossing
+
+/-!
 Four-Sided Calculus: First Draft, section 8.11 (a crossing that adds material).
 
 A crossing that takes ⊢ X on side 0 to ⊢ X ⊗ Y on side 1, for any formula Y, derives the
@@ -8,9 +17,6 @@ against the same formula on side 3, which is derivable from ⊢ A ⊗ p, ∼p on
 
 Plain Lean, no Mathlib.
 -/
-import FourSided.Calculus
-import FourSided.Definitions
-import FourSided.Crossing
 
 namespace FourSided
 

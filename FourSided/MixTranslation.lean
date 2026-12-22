@@ -1,12 +1,18 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Backward
+import FourSided.MLLMix
+import FourSided.OddMove
+
+/-!
 Four-Sided Calculus: First Draft, section 4.2 with Mix, and step 4 of section 8.4 by the
 route the paper takes: with Mix, a balanced link is a Mix of ordinary axioms; the calculus
 with Mix derives exactly what MLL with Mix derives on twice the atoms; and there a twin
 replacement is only a renaming of atoms.
 -/
-import FourSided.Backward
-import FourSided.MLLMix
-import FourSided.OddMove
 
 namespace FourSided
 

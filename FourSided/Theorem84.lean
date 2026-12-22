@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.OddMove
+import FourSided.MixTranslation
+
+/-!
 Four-Sided Calculus: First Draft, section 8.4.
 
 Theorem: let C be the calculus of section 3.2 with links added. If C is schematic, has
@@ -6,8 +14,6 @@ cut-elimination and is conservative over MLL, then every link of C is balanced, 
 not link the halves in the sharp sense. Step 4, the last part, is proved both ways: by the
 lemma of 8.5, and by the paper's route through MLL with Mix.
 -/
-import FourSided.OddMove
-import FourSided.MixTranslation
 
 namespace FourSided
 

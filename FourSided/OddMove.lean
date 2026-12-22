@@ -1,4 +1,12 @@
 /-
+Copyright (c) 2026 Dries Frederickx. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Dries Frederickx
+-/
+import FourSided.Definitions
+import FourSided.MLLCut
+
+/-!
 Four-Sided Calculus: First Draft, section 8.5.
 
 Lemma: if every added link is balanced and no added rule makes an odd move, the calculus
@@ -10,8 +18,6 @@ side, and a rule without an odd move keeps each of its variables on sides of one
 so a replaced instance of a rule is again an instance of the same rule. A balanced link
 whose odd occurrences are replaced is, with Mix, a Mix of ordinary axioms.
 -/
-import FourSided.Definitions
-import FourSided.MLLCut
 
 namespace FourSided
 
