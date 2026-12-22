@@ -22,3 +22,6 @@ import FourSided.BothWays
 import FourSided.Holding
 import FourSided.ReversalNoSquare
 import FourSided.ChainCancel
+import FourSided.ChainWeights
+import FourSided.GirardWeights
+import FourSided.TieDirection
