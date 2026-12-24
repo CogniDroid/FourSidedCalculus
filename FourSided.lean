@@ -31,4 +31,4 @@ import FourSided.ChainWeights
 import FourSided.GirardWeights
 import FourSided.TieDirection
 import FourSided.SelfDualUnprovable
-
+import FourSided.HalfStepFactors
