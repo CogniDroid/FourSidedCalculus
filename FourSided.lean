@@ -32,3 +32,4 @@ import FourSided.GirardWeights
 import FourSided.TieDirection
 import FourSided.SelfDualUnprovable
 import FourSided.HalfStepFactors
+import FourSided.FusionOrder
