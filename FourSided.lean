@@ -34,3 +34,4 @@ import FourSided.SelfDualUnprovable
 import FourSided.HalfStepFactors
 import FourSided.FusionOrder
 import FourSided.FusionCopies
+import FourSided.LateClash
