@@ -32,8 +32,13 @@ into one that acts as the first on one family of terms and as the second on anot
 variable occurs in both families (`UnifG.glue`). `robinson_glue` proves it for Robinson's terms,
 so `robinsonG` is an instance with no assumption left. `translate`: what a well-formed diagram
 already gives, with no further law: for each occurrence, a substitution that undoes one renaming
-of its variables and does another (`Diagram.WF.inv` is enough). Not done here: using the two to
-show that correctness does not depend on how the occurrences' variables are renamed apart.
+of its variables and does another (`Diagram.WF.inv` is enough). `glue_list`: the law repeated
+over a list, many substitutions combined into one where their families of terms share no
+variable two by two. `glue_occ`: the two together, for two diagrams with the same occurrences,
+the second well formed: one substitution acts on every occurrence's terms, as renamed in the
+second, as `θ` acts on them as renamed in the first (`Diagram.WF.apart` gives the condition).
+Not done here: translating the link equations, and the conclusion that correctness does not
+depend on how the occurrences' variables are renamed apart.
 -/
 
 namespace SkeletonBridge
@@ -167,5 +172,45 @@ theorem translate {C : MConstellation U} {d d' : Diagram U} (hwf' : d'.WF C) (θ
   obtain ⟨ρ, hρ⟩ := hwf'.inv v
   refine ⟨U.comp ρ (U.comp (d.ren v) θ), fun t => ?_⟩
   rw [U.app_comp, U.app_comp, hρ]
+
+/-- **Many substitutions combined into one**: on a list of indices, each with a substitution and
+a family of terms, the families sharing no variable two by two. -/
+theorem glue_list {U : UnifG} (σ : Nat → U.Subst) (P : Nat → U.Term → Prop)
+    (hap : ∀ v w, v ≠ w → ∀ t t', P v t → P w t' → ∀ x ∈ U.vars t, x ∉ U.vars t') :
+    ∀ L : List Nat, ∃ θ : U.Subst, ∀ v ∈ L, ∀ t, P v t → U.app θ t = U.app (σ v) t
+  | [] => ⟨σ 0, fun _ hv => by cases hv⟩
+  | w :: L => by
+    obtain ⟨θ, hθ⟩ := glue_list σ P hap L
+    by_cases hw : w ∈ L
+    · exact ⟨θ, fun v hv t ht => by
+        rcases List.mem_cons.1 hv with rfl | hv
+        · exact hθ _ hw t ht
+        · exact hθ v hv t ht⟩
+    · obtain ⟨θ', h1, h2⟩ := U.glue θ (σ w) (fun t => ∃ v ∈ L, P v t) (P w)
+        (fun t t' ⟨v, hv, ht⟩ ht' => hap v w (fun e => hw (e ▸ hv)) t t' ht ht')
+      refine ⟨θ', fun v hv t ht => ?_⟩
+      rcases List.mem_cons.1 hv with rfl | hv
+      · exact h2 t ht
+      · rw [h1 t ⟨v, hv, ht⟩, hθ v hv t ht]
+
+/-- **One substitution for all occurrences.** For two diagrams with the same list of
+occurrences, the second well formed, and any `θ`: one substitution acts on each occurrence's
+terms as renamed in the second diagram as `θ` acts on them as renamed in the first. -/
+theorem glue_occ {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.toUnifV}
+    (hwf' : d'.WF C) (θ : U.Subst) :
+    ∃ θ' : U.Subst, ∀ v ∈ d'.occ, ∀ s,
+      U.app θ' (U.app (d'.ren v) (C.term s)) = U.app θ (U.app (d.ren v) (C.term s)) := by
+  have hσ : ∀ v, ∃ σ : U.Subst, ∀ t,
+      U.app σ (U.app (d'.ren v) t) = U.app θ (U.app (d.ren v) t) :=
+    fun v => translate (d := d) hwf' θ v
+  let σ : Nat → U.Subst := fun v => Classical.choose (hσ v)
+  have hs : ∀ v t, U.app (σ v) (U.app (d'.ren v) t) = U.app θ (U.app (d.ren v) t) :=
+    fun v => Classical.choose_spec (hσ v)
+  let P : Nat → U.Term → Prop := fun v t => ∃ s, t = U.app (d'.ren v) (C.term s)
+  have hap : ∀ v w, v ≠ w → ∀ t t', P v t → P w t' → ∀ x ∈ U.vars t, x ∉ U.vars t' := by
+    rintro v w hvw t t' ⟨s, rfl⟩ ⟨s', rfl⟩ x hx
+    exact hwf'.apart v w hvw s s' x hx
+  obtain ⟨θ', hθ'⟩ := glue_list σ P hap d'.occ
+  exact ⟨θ', fun v hv s => by rw [hθ' v hv _ ⟨s, rfl⟩, hs]⟩
 
 end SkeletonBridge
