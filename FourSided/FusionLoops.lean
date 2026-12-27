@@ -29,24 +29,33 @@ occurrence with a possible partner is linked) and correct (the link equations ha
 `saturated_iff_maximal`: saturated is the same as Eng's maximality, since a free ray with a
 possible partner can always be linked to a new copy of the partner's star.
 
-**Stages by stars.** The stars marked `first` run first. The *pieces* of a diagram are what is
-left of it when only links inside the first part are kept (`Pieces`; `pieces_exist`,
-`pieces_unique`: every diagram has them, and they are fixed by the diagram). The second stage
-sees each piece as one star: its free rays, with the piece's unifier applied (`qt`). Its
-possible partners are rays of the rest and free rays of any first-stage result
-(`PsiPartner`). `Stage2` reads the second-stage diagram on the whole diagram.
+**Stages by stars and colours.** The first stage runs the stars marked `first` and links only rays
+of the colours marked `col` (`firstPart`; the other rays stay free, being inactive there,
+`MConstellation.active`). Staging by stars takes every colour (`col` always true); staging by
+colours, Eng's `Ex_C` followed by `Ex_D`, takes every star (`first` always true). The *pieces* of
+a diagram are what is left of it when only first-stage links are kept (`FL`, `Pieces`;
+`pieces_exist`, `pieces_unique`: every diagram has them, and they are fixed by the diagram). The
+second stage sees each piece as one star: its free rays, with the piece's unifier applied (`qt`).
+Its possible partners are rays of stars outside the first stage and free rays of any first-stage
+result (`PsiPartner`). `Stage2` reads the second-stage diagram on the whole diagram.
 
 **Conditions.** No competition: every ray position has at most one possible partner, those of
 its own star counting (`NoComp (Partner C)`). And no late clash, in two parts:
 * `CondA`, no lost partner: a free ray of a first-stage result can still meet each partner it has
-  outside the first part, after that result's unifier;
-* `CondB`, no vanished partner: a ray outside the first part whose partner is in the first part
-  can still meet that partner as a free ray of some first-stage result.
+  by a link the first stage does not make, after the unifiers of the first stage;
+* `CondB`, no vanished partner: a ray whose partner is in the first stage, by a link the first
+  stage does not make, can still meet that partner as a free ray of some first-stage result.
+Each has a part for partners in stars outside the first stage (`CondARest`, `CondBRest`) and a part
+for partners in first-stage results (`CondAResults`, `CondBResults`). Staging by stars needs only
+the parts for stars outside the first stage (`condAResults_stars`, `condBResults_stars`), staging
+by colours only the parts for first-stage results (`condARest_colours`, `condBRest_colours`).
 
 **Results.**
 * `cut_expand`: a diagram is a correct saturated diagram of the whole constellation exactly when
-  its pieces are correct saturated diagrams of the first part and the diagram they make with the
-  rest is a correct saturated diagram of the second stage.
+  its pieces are correct saturated diagrams of the first stage and the diagram they make with the
+  rest is a correct saturated diagram of the second stage. For colours, this is Eng's confluence
+  by colours (*An Exegesis of Transcendental Syntax*, Theorem 64.10), which needs these
+  conditions.
 * `results_agree`, `results_rename`: the results of the two runs agree up to renaming of
   variables: the joint unifier and the staged one are each an instance of the other, by the same
   two substitutions for every ray.
@@ -64,13 +73,18 @@ here are finite lists of ray positions; so the second-stage diagrams are read on
 diagram (`Stage2`) and not built on their own. Checked by computer instead, comparing diagrams
 by their size once expanded, up to six stars, each constellation staged two ways: 747 random
 constellations of three stars without competition and without mirrors, and 413 with mirrors
-allowed (12 of their 826 staged runs too slow to finish). Staging by colours is not treated.
+allowed (12 of their 826 staged runs too slow to finish). For staging by colours, the same 747
+constellations, each staged two ways (one colour first, then the other): the multiplicities
+agreed in all 1,488 runs where both conditions held, and the results differed in the 6 where they
+did not; with competition, the result sets agreed wherever both conditions held, but in 8 runs
+the multiplicities did not.
 
 Both conditions are needed: the late-clash constellation of `LateClash` loses a partner (fails
 `CondA`), and a first part whose every diagram clashes leaves a partner without results (fails
-`CondB`); in both the order changes the result. Checked by computer, they stay needed with
-mirrors present: with a mirror added to any one star of either case, with its own variable or
-sharing one, the order still changes the result.
+`CondB`); in both the order changes the result. Staged by colours, the late-clash
+constellation gives two stars in stages and none all at once, either colour first. Checked by
+computer, they stay needed with mirrors present: with a mirror added to any one star of either
+case, with its own variable or sharing one, the order still changes the result.
 -/
 
 namespace FusionLoops
@@ -269,9 +283,13 @@ theorem compose (ι : U.Subst) (hι : ∀ t, U.app ι t = t) (E : Nat → List (
 
 /-- A constellation whose ray positions may be mirrors: self-dual rays, which meet rays that are
 mirrors too, the same ray in a copy of its own star included. Other rays meet rays of the
-opposite sign. With no mirrors this is Eng's duality (`partner_eng`). -/
+opposite sign. With no mirrors, every ray active, this is Eng's duality (`partner_eng`). An
+inactive ray meets nothing. -/
 structure MConstellation (U : UnifV) extends Constellation U.toUnif where
   mirror : Slot → Prop
+  /-- The rays that may take part in links; the others stay free (a neutral ray, or a ray of a
+  colour that is not run yet). -/
+  active : Slot → Prop := fun _ => True
 
 /-- A ray occurrence: (occurrence, place in its star). -/
 abbrev ROcc := Nat × Nat
@@ -358,12 +376,15 @@ theorem unifies_linkEqs {θ : U.Subst} {L : List ROcc} {link : ROcc → Option R
 
 /-- A possible connection between two ray positions (Eng's dependency graph). -/
 def Compat (C : MConstellation U) (s t : Slot) : Prop :=
-  (¬ C.mirror s ∧ ¬ C.mirror t ∧ C.sign s ≠ C.sign t) ∨ (C.mirror s ∧ C.mirror t)
+  C.active s ∧ C.active t ∧
+    ((¬ C.mirror s ∧ ¬ C.mirror t ∧ C.sign s ≠ C.sign t) ∨ (C.mirror s ∧ C.mirror t))
 
 def Partner (C : MConstellation U) (s t : Slot) : Prop :=
   s ∈ C.slots ∧ t ∈ C.slots ∧ Compat C s t ∧ CommonInstance U.toUnif (C.term s) (C.term t)
 
 theorem compat_symm {C : MConstellation U} {s t : Slot} (h : Compat C s t) : Compat C t s := by
+  obtain ⟨ha, hb, h⟩ := h
+  refine ⟨hb, ha, ?_⟩
   rcases h with ⟨a, b, c⟩ | ⟨a, b⟩
   · exact Or.inl ⟨b, a, fun e => c e.symm⟩
   · exact Or.inr ⟨b, a⟩
@@ -371,29 +392,30 @@ theorem compat_symm {C : MConstellation U} {s t : Slot} (h : Compat C s t) : Com
 theorem partner_symm {C : MConstellation U} {s t : Slot} (h : Partner C s t) : Partner C t s :=
   ⟨h.2.1, h.1, compat_symm h.2.2.1, ci_symm h.2.2.2⟩
 
-/-- A mirror always meets the same ray in another copy of its own star: a term has a common
-instance with itself. -/
-theorem partner_mirror_self {C : MConstellation U} {s : Slot} (hs : s ∈ C.slots) (hm : C.mirror s)
-    (θ : U.Subst) : Partner C s s :=
-  ⟨hs, hs, Or.inr ⟨hm, hm⟩, θ, θ, rfl⟩
+/-- An active mirror always meets the same ray in another copy of its own star: a term has a
+common instance with itself. -/
+theorem partner_mirror_self {C : MConstellation U} {s : Slot} (hs : s ∈ C.slots)
+    (ha : C.active s) (hm : C.mirror s) (θ : U.Subst) : Partner C s s :=
+  ⟨hs, hs, ⟨ha, ha, Or.inr ⟨hm, hm⟩⟩, θ, θ, rfl⟩
 
 /-- So, without competition, a mirror's only possible partner is itself: a lost or a vanished
 partner is never a mirror's. -/
 theorem noComp_mirror {C : MConstellation U} (hnc : NoComp (Partner C)) {s t : Slot}
     (hm : C.mirror s) (θ : U.Subst) (h : Partner C s t) : t = s :=
-  hnc s t s h (partner_mirror_self h.1 hm θ)
+  hnc s t s h (partner_mirror_self h.1 h.2.2.1.1 hm θ)
 
-/-- With no mirrors, a possible connection is one of `FusionVariables`: opposite signs, and a
-common instance. -/
-theorem partner_eng {C : MConstellation U} (hm : ∀ s, ¬ C.mirror s) {s t : Slot} :
+/-- With no mirrors and every ray active, a possible connection is one of `FusionVariables`:
+opposite signs, and a common instance. -/
+theorem partner_eng {C : MConstellation U} (hm : ∀ s, ¬ C.mirror s) (ha : ∀ s, C.active s)
+    {s t : Slot} :
     Partner C s t ↔ Conn C.toConstellation C.term (fun s => s ∈ C.slots) s t := by
   constructor
-  · rintro ⟨hs, ht, hc, hci⟩
+  · rintro ⟨hs, ht, ⟨-, -, hc⟩, hci⟩
     rcases hc with ⟨-, -, hsg⟩ | ⟨h, -⟩
     · exact ⟨hs, ht, fun e => hsg (by rw [e]), hsg, hci⟩
     · exact absurd h (hm s)
   · rintro ⟨hs, ht, -, hsg, hci⟩
-    exact ⟨hs, ht, Or.inl ⟨hm s, hm t, hsg⟩, hci⟩
+    exact ⟨hs, ht, ⟨ha s, ha t, Or.inl ⟨hm s, hm t, hsg⟩⟩, hci⟩
 
 namespace Diagram
 
@@ -445,74 +467,86 @@ theorem path_mono {d : Diagram U} {ok ok' : ROcc → ROcc → Prop} (h : ∀ r r
   | refl => exact Diagram.Path.refl _
   | tail j k _ hl hok ih => exact Diagram.Path.tail j k ih hl (h _ _ hok)
 
-/-! ## The first part, and the pieces of a diagram -/
+/-! ## The first stage, and the pieces of a diagram -/
 
-/-- The stars marked `first`, as a constellation. -/
-def firstPart (C : MConstellation U) (first : Nat → Bool) : MConstellation U where
+/-- The first stage, as a constellation: the stars marked `first`, where only rays of the colours
+marked `col` can link. -/
+def firstPart (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) :
+    MConstellation U where
   slots := C.slots.filter fun s => first s.1
   sign := C.sign
   term := C.term
   mirror := C.mirror
+  active := fun s => C.active s ∧ col s = true
 
-theorem mem_firstPart {C : MConstellation U} {first : Nat → Bool} {s : Slot} :
-    s ∈ (firstPart C first).slots ↔ s ∈ C.slots ∧ first s.1 = true := by
+theorem mem_firstPart {C : MConstellation U} {first : Nat → Bool} {col : Slot → Bool} {s : Slot} :
+    s ∈ (firstPart C first col).slots ↔ s ∈ C.slots ∧ first s.1 = true := by
   simp [firstPart, List.mem_filter]
 
-theorem partner_firstPart {C : MConstellation U} {first : Nat → Bool} {s t : Slot} :
-    Partner (firstPart C first) s t ↔ Partner C s t ∧ first s.1 = true ∧ first t.1 = true := by
+theorem partner_firstPart {C : MConstellation U} {first : Nat → Bool} {col : Slot → Bool}
+    {s t : Slot} : Partner (firstPart C first col) s t ↔
+      Partner C s t ∧ first s.1 = true ∧ first t.1 = true ∧ col s = true ∧ col t = true := by
   unfold Partner
   simp only [mem_firstPart]
   constructor
-  · rintro ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hc, hci⟩
-    exact ⟨⟨hs, ht, hc, hci⟩, fs, ft⟩
-  · rintro ⟨⟨hs, ht, hc, hci⟩, fs, ft⟩
-    exact ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hc, hci⟩
+  · rintro ⟨⟨hs, fs⟩, ⟨ht, ft⟩, ⟨⟨as, cs⟩, ⟨at', ct⟩, hc⟩, hci⟩
+    exact ⟨⟨hs, ht, ⟨as, at', hc⟩, hci⟩, fs, ft, cs, ct⟩
+  · rintro ⟨⟨hs, ht, ⟨as, at', hc⟩, hci⟩, fs, ft, cs, ct⟩
+    exact ⟨⟨hs, fs⟩, ⟨ht, ft⟩, ⟨⟨as, cs⟩, ⟨at', ct⟩, hc⟩, hci⟩
 
-/-- A link inside the first part. -/
-def FL (first : Nat → Bool) (d : Diagram U) (r r' : ROcc) : Prop :=
-  first (d.lab r.1) = true ∧ first (d.lab r'.1) = true
+/-- A link of the first stage: between stars marked `first`, by rays of colours marked `col`. -/
+def FL (first : Nat → Bool) (col : Slot → Bool) (d : Diagram U) (r r' : ROcc) : Prop :=
+  first (d.lab r.1) = true ∧ first (d.lab r'.1) = true ∧ col (d.slot r) = true ∧
+    col (d.slot r') = true
 
-/-- `pc` names the pieces: links inside the first part stay inside a piece, and each piece is
+theorem fl_symm {first : Nat → Bool} {col : Slot → Bool} {d : Diagram U} :
+    ∀ r r', FL first col d r r' → FL first col d r' r :=
+  fun _ _ h => ⟨h.2.1, h.1, h.2.2.2, h.2.2.1⟩
+
+/-- `pc` names the pieces: first-stage links stay inside a piece, and each piece is
 connected by such links. -/
-structure Pieces (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat) : Prop where
-  stay : ∀ r r', d.link r = some r' → FL first d r r' → pc r.1 = pc r'.1
+structure Pieces (first : Nat → Bool) (col : Slot → Bool) (d : Diagram U) (pc : Nat → Nat) :
+    Prop where
+  stay : ∀ r r', d.link r = some r' → FL first col d r r' → pc r.1 = pc r'.1
   conn : ∀ v ∈ d.occ, ∀ w ∈ d.occ, first (d.lab v) = true → first (d.lab w) = true →
-    pc v = pc w → d.Path (FL first d) v w
+    pc v = pc w → d.Path (FL first col d) v w
 
 /-- The piece named `c`: its occurrences, and the links inside it. -/
-def piece (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat) (c : Nat) : Diagram U where
+def piece (first : Nat → Bool) (col : Slot → Bool) (d : Diagram U) (pc : Nat → Nat) (c : Nat) :
+    Diagram U where
   occ := d.occ.filter fun v => first (d.lab v) && decide (pc v = c)
   lab := d.lab
   ren := d.ren
   link := fun r => if first (d.lab r.1) = true ∧ pc r.1 = c then
       match d.link r with
-      | some r' => if first (d.lab r'.1) = true then some r' else none
+      | some r' => if FL first col d r r' then some r' else none
       | none => none
     else none
 
 section pieces
 
-variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
+variable {C : MConstellation U} {first : Nat → Bool} {col : Slot → Bool} {d : Diagram U}
+  {pc : Nat → Nat}
 
 theorem mem_piece_occ {c v : Nat} :
-    v ∈ (piece first d pc c).occ ↔ v ∈ d.occ ∧ first (d.lab v) = true ∧ pc v = c := by
+    v ∈ (piece first col d pc c).occ ↔ v ∈ d.occ ∧ first (d.lab v) = true ∧ pc v = c := by
   simp [piece, List.mem_filter]
 
 theorem piece_link {c : Nat} {r r' : ROcc} :
-    (piece first d pc c).link r = some r' ↔
-      first (d.lab r.1) = true ∧ pc r.1 = c ∧ d.link r = some r' ∧ first (d.lab r'.1) = true := by
+    (piece first col d pc c).link r = some r' ↔
+      first (d.lab r.1) = true ∧ pc r.1 = c ∧ d.link r = some r' ∧ FL first col d r r' := by
   simp only [piece]
   split
   next h =>
     cases hl : d.link r with
     | none => simp
     | some r'' =>
-      by_cases hf : first (d.lab r''.1) = true
+      by_cases hf : FL first col d r r''
       · simp only [hf, ite_true, Option.some.injEq]
         constructor
         · rintro rfl; exact ⟨h.1, h.2, rfl, hf⟩
         · rintro ⟨-, -, e, -⟩; exact e
-      · simp only [hf]
+      · simp only [hf, ite_false]
         constructor
         · intro e; cases e
         · rintro ⟨-, -, e, h'⟩; cases e; exact absurd h' hf
@@ -522,15 +556,15 @@ theorem piece_link {c : Nat} {r r' : ROcc} :
     · rintro ⟨h1, h2, -, -⟩; exact absurd ⟨h1, h2⟩ h
 
 theorem piece_link_none {c : Nat} {r : ROcc} (h : d.link r = none) :
-    (piece first d pc c).link r = none := by
-  cases hp : (piece first d pc c).link r with
+    (piece first col d pc c).link r = none := by
+  cases hp : (piece first col d pc c).link r with
   | none => rfl
   | some r' =>
     obtain ⟨-, -, e, -⟩ := piece_link.1 hp
     rw [h] at e; cases e
 
 theorem piece_live {c : Nat} {r : ROcc} :
-    (piece first d pc c).live (firstPart C first) r ↔
+    (piece first col d pc c).live (firstPart C first col) r ↔
       d.live C r ∧ first (d.lab r.1) = true ∧ pc r.1 = c := by
   unfold Diagram.live Diagram.slot
   rw [mem_piece_occ, mem_firstPart]
@@ -540,40 +574,40 @@ theorem piece_live {c : Nat} {r : ROcc} :
   · rintro ⟨⟨h1, h2, h3⟩, h4, -⟩; exact ⟨⟨h1, h4⟩, h2, h3⟩
   · rintro ⟨⟨h1, h4⟩, h2, h3⟩; exact ⟨⟨h1, h2, h3⟩, h4, h2⟩
 
-theorem piece_wf (hwf : d.WF C) (hpc : Pieces first d pc) (c : Nat) :
-    (piece first d pc c).WF (firstPart C first) where
+theorem piece_wf (hwf : d.WF C) (hpc : Pieces first col d pc) (c : Nat) :
+    (piece first col d pc c).WF (firstPart C first col) where
   live r r' h := by
-    obtain ⟨f1, hc, hl, f2⟩ := piece_link.1 h
-    have e := hpc.stay r r' hl ⟨f1, f2⟩
+    obtain ⟨f1, hc, hl, hfl⟩ := piece_link.1 h
+    have e := hpc.stay r r' hl hfl
     obtain ⟨l1, l2⟩ := hwf.live r r' hl
-    exact ⟨piece_live.2 ⟨l1, f1, hc⟩, piece_live.2 ⟨l2, f2, e ▸ hc⟩⟩
+    exact ⟨piece_live.2 ⟨l1, f1, hc⟩, piece_live.2 ⟨l2, hfl.2.1, e ▸ hc⟩⟩
   ne r r' h := hwf.ne r r' (piece_link.1 h).2.2.1
   symm r r' h := by
-    obtain ⟨f1, hc, hl, f2⟩ := piece_link.1 h
-    have e := hpc.stay r r' hl ⟨f1, f2⟩
-    exact piece_link.2 ⟨f2, e ▸ hc, hwf.symm r r' hl, f1⟩
+    obtain ⟨-, hc, hl, hfl⟩ := piece_link.1 h
+    have e := hpc.stay r r' hl hfl
+    exact piece_link.2 ⟨hfl.2.1, e ▸ hc, hwf.symm r r' hl, fl_symm r r' hfl⟩
   conn r r' h := by
-    obtain ⟨f1, -, hl, f2⟩ := piece_link.1 h
-    exact partner_firstPart.2 ⟨hwf.conn r r' hl, f1, f2⟩
+    obtain ⟨-, -, hl, hfl⟩ := piece_link.1 h
+    exact partner_firstPart.2 ⟨hwf.conn r r' hl, hfl.1, hfl.2.1, hfl.2.2.1, hfl.2.2.2⟩
   inv v := hwf.inv v
   apart v w hvw s t x hx := hwf.apart v w hvw s t x hx
 
-/-- A path inside the first part, starting in piece `c`, stays in piece `c`. -/
-theorem piece_path (hpc : Pieces first d pc) {c u : Nat} (fu : first (d.lab u) = true)
-    (hu : pc u = c) {v : Nat} (hp : d.Path (FL first d) u v) :
-    (first (d.lab v) = true ∧ pc v = c) ∧ (piece first d pc c).Path (fun _ _ => True) u v := by
+/-- A path along first-stage links, starting in piece `c`, stays in piece `c`. -/
+theorem piece_path (hpc : Pieces first col d pc) {c u : Nat} (fu : first (d.lab u) = true)
+    (hu : pc u = c) {v : Nat} (hp : d.Path (FL first col d) u v) :
+    (first (d.lab v) = true ∧ pc v = c) ∧ (piece first col d pc c).Path (fun _ _ => True) u v := by
   induction hp with
   | refl => exact ⟨⟨fu, hu⟩, Diagram.Path.refl _⟩
   | tail j k _ hl hok ih =>
     obtain ⟨⟨fv, hv⟩, p⟩ := ih
     have e := hpc.stay _ _ hl hok
-    refine ⟨⟨hok.2, e ▸ hv⟩, Diagram.Path.tail j k p ?_ trivial⟩
-    exact piece_link.2 ⟨fv, hv, hl, hok.2⟩
+    refine ⟨⟨hok.2.1, e ▸ hv⟩, Diagram.Path.tail j k p ?_ trivial⟩
+    exact piece_link.2 ⟨fv, hv, hl, hok⟩
 
-theorem piece_connected (hpc : Pieces first d pc) {v : Nat} (hv : v ∈ d.occ)
-    (fv : first (d.lab v) = true) : (piece first d pc (pc v)).Connected := by
+theorem piece_connected (hpc : Pieces first col d pc) {v : Nat} (hv : v ∈ d.occ)
+    (fv : first (d.lab v) = true) : (piece first col d pc (pc v)).Connected := by
   refine ⟨fun h => ?_, fun u hu w hw => ?_⟩
-  · have : v ∈ (piece first d pc (pc v)).occ := mem_piece_occ.2 ⟨hv, fv, rfl⟩
+  · have : v ∈ (piece first col d pc (pc v)).occ := mem_piece_occ.2 ⟨hv, fv, rfl⟩
     rw [h] at this; cases this
   · obtain ⟨hu, fu, cu⟩ := mem_piece_occ.1 hu
     obtain ⟨hw, fw, cw⟩ := mem_piece_occ.1 hw
@@ -581,9 +615,9 @@ theorem piece_connected (hpc : Pieces first d pc) {v : Nat} (hv : v ∈ d.occ)
 
 /-- The equations of a piece are the links of the diagram inside the piece. -/
 theorem unifies_piece {θ : U.Subst} {c : Nat} :
-    Unifies U.toUnif θ ((piece first d pc c).eqsAll (firstPart C first)) ↔
+    Unifies U.toUnif θ ((piece first col d pc c).eqsAll (firstPart C first col)) ↔
       ∀ r r', d.live C r → first (d.lab r.1) = true → pc r.1 = c → d.link r = some r' →
-        first (d.lab r'.1) = true → U.app θ (d.ot C r) = U.app θ (d.ot C r') := by
+        FL first col d r r' → U.app θ (d.ot C r) = U.app θ (d.ot C r') := by
   unfold Diagram.eqsAll
   rw [unifies_linkEqs]
   constructor
@@ -610,40 +644,39 @@ theorem path_symm {C : MConstellation U} {d : Diagram U} (hwf : d.WF C)
 
 section pieces2
 
-variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U}
+variable {C : MConstellation U} {first : Nat → Bool} {col : Slot → Bool} {d : Diagram U}
 
-theorem fl_symm : ∀ r r', FL first d r r' → FL first d r' r := fun _ _ h => ⟨h.2, h.1⟩
-
-/-- Along links inside the first part, the piece does not change. -/
-theorem path_pc {pc : Nat → Nat} (hpc : Pieces first d pc) {u v : Nat}
-    (hp : d.Path (FL first d) u v) : pc u = pc v := by
+/-- Along first-stage links, the piece does not change. -/
+theorem path_pc {pc : Nat → Nat} (hpc : Pieces first col d pc) {u v : Nat}
+    (hp : d.Path (FL first col d) u v) : pc u = pc v := by
   induction hp with
   | refl => rfl
   | tail j k _ hl h ih => exact ih.trans (hpc.stay _ _ hl h)
 
 /-- The pieces are fixed by the diagram: any two namings of them group the same occurrences. -/
-theorem pieces_unique {pc pc' : Nat → Nat} (hpc : Pieces first d pc) (hpc' : Pieces first d pc')
+theorem pieces_unique {pc pc' : Nat → Nat} (hpc : Pieces first col d pc)
+    (hpc' : Pieces first col d pc')
     {v w : Nat} (hv : v ∈ d.occ) (hw : w ∈ d.occ) (fv : first (d.lab v) = true)
     (fw : first (d.lab w) = true) : pc v = pc w ↔ pc' v = pc' w :=
   ⟨fun e => path_pc hpc' (hpc.conn v hv w hw fv fw e),
     fun e => path_pc hpc (hpc'.conn v hv w hw fv fw e)⟩
 
 /-- Every diagram has its pieces: name each by the first occurrence, in the list, that reaches
-it inside the first part. -/
-theorem pieces_exist (hwf : d.WF C) : ∃ pc : Nat → Nat, Pieces first d pc := by
+it by first-stage links. -/
+theorem pieces_exist (hwf : d.WF C) : ∃ pc : Nat → Nat, Pieces first col d pc := by
   let pc : Nat → Nat := fun v =>
-    (d.occ.find? fun w => decide (d.Path (FL first d) w v)).getD 0
-  have same : ∀ {u v : Nat}, d.Path (FL first d) u v → pc u = pc v := by
+    (d.occ.find? fun w => decide (d.Path (FL first col d) w v)).getD 0
+  have same : ∀ {u v : Nat}, d.Path (FL first col d) u v → pc u = pc v := by
     intro u v h
-    have e : (fun w => decide (d.Path (FL first d) w u)) =
-        (fun w => decide (d.Path (FL first d) w v)) := by
+    have e : (fun w => decide (d.Path (FL first col d) w u)) =
+        (fun w => decide (d.Path (FL first col d) w v)) := by
       funext w
       apply decide_eq_decide.2
       exact ⟨fun h' => path_trans h' h, fun h' => path_trans h' (path_symm hwf fl_symm h)⟩
     simp only [pc, e]
-  have found : ∀ v ∈ d.occ, d.Path (FL first d) (pc v) v := by
+  have found : ∀ v ∈ d.occ, d.Path (FL first col d) (pc v) v := by
     intro v hv
-    cases hf : d.occ.find? (fun w => decide (d.Path (FL first d) w v)) with
+    cases hf : d.occ.find? (fun w => decide (d.Path (FL first col d) w v)) with
     | none =>
       have := List.find?_eq_none.1 hf v hv
       simp only [decide_eq_true_eq] at this
@@ -666,76 +699,135 @@ end pieces2
 
 section stage2
 
-variable (C : MConstellation U) (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat)
+variable (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) (d : Diagram U)
+  (pc : Nat → Nat)
   (σs : Nat → U.Subst)
 
-/-- The term of a ray occurrence in the second stage: for an occurrence in the first part, its
+/-- The term of a ray occurrence in the second stage: for an occurrence of a first-stage star, its
 piece's unifier applied. -/
 def qt (r : ROcc) : U.Term :=
   if first (d.lab r.1) = true then U.app (σs (pc r.1)) (d.ot C r) else d.ot C r
 
-/-- The equations of the links inside the first part. -/
-def eqsFirst : List (U.Term × U.Term) := linkEqs (d.rays C) d.link (FL first d) (d.ot C)
+/-- The equations of the first-stage links. -/
+def eqsFirst : List (U.Term × U.Term) := linkEqs (d.rays C) d.link (FL first col d) (d.ot C)
 
 /-- The equations of the other links. -/
 def eqsCross : List (U.Term × U.Term) :=
-  linkEqs (d.rays C) d.link (fun r r' => ¬ FL first d r r') (d.ot C)
+  linkEqs (d.rays C) d.link (fun r r' => ¬ FL first col d r r') (d.ot C)
 
 /-- The equations of the second stage: the other links, with second-stage terms. -/
 def eqsQ : List (U.Term × U.Term) :=
-  linkEqs (d.rays C) d.link (fun r r' => ¬ FL first d r r') (qt C first d pc σs)
+  linkEqs (d.rays C) d.link (fun r r' => ¬ FL first col d r r') (qt C first d pc σs)
 
 /-- A possible partner in the second stage, for a ray from the position `s` with term `u`: a ray
-of a star outside the first part, or a free ray of some first-stage result. -/
+of a star outside the first stage, or a free ray of some first-stage result. -/
 def PsiPartner (s : Slot) (u : U.Term) : Prop :=
   (∃ t ∈ C.slots, first t.1 = false ∧ Compat C s t ∧ CommonInstance U.toUnif u (C.term t)) ∨
-  (∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first) ∧
-    U.mgu (P.eqsAll (firstPart C first)) = some σ ∧ P.live (firstPart C first) r ∧
+  (∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first col) ∧
+    U.mgu (P.eqsAll (firstPart C first col)) = some σ ∧ P.live (firstPart C first col) r ∧
     P.link r = none ∧ Compat C s (P.slot r) ∧ CommonInstance U.toUnif u (U.app σ (P.ot C r)))
 
-/-- Paths of the second stage: along links that leave the first part, or within a piece. -/
+/-- Paths of the second stage: along links the first stage does not make, or within a piece. -/
 inductive QPath : Nat → Nat → Prop
   | refl (v : Nat) : QPath v v
   | link {u v w : Nat} (j k : Nat) : QPath u v → d.link (v, j) = some (w, k) →
-      ¬ FL first d (v, j) (w, k) → QPath u w
+      ¬ FL first col d (v, j) (w, k) → QPath u w
   | jump {u v w : Nat} : QPath u v → first (d.lab v) = true → first (d.lab w) = true →
       w ∈ d.occ → pc v = pc w → QPath u w
 
 /-- The second-stage diagram, read on `d`: its occurrences are the pieces and the occurrences
-outside the first part. It is connected, its links are possible connections of the second
+outside the first stage. It is connected, its links are possible connections of the second
 stage, it is saturated there (a free ray has no second-stage partner), and its equations have a
 solution. -/
 def Stage2 : Prop :=
-  (d.occ ≠ [] ∧ ∀ v ∈ d.occ, ∀ w ∈ d.occ, QPath first d pc v w) ∧
-  (∀ r r', d.link r = some r' → ¬ FL first d r r' →
+  (d.occ ≠ [] ∧ ∀ v ∈ d.occ, ∀ w ∈ d.occ, QPath first col d pc v w) ∧
+  (∀ r r', d.link r = some r' → ¬ FL first col d r r' →
     CommonInstance U.toUnif (qt C first d pc σs r) (qt C first d pc σs r')) ∧
   (∀ r, d.live C r → d.link r = none →
-    ¬ PsiPartner C first (d.slot r) (qt C first d pc σs r)) ∧
-  (∃ σ₂, U.mgu (eqsQ C first d pc σs) = some σ₂)
+    ¬ PsiPartner C first col (d.slot r) (qt C first d pc σs r)) ∧
+  (∃ σ₂, U.mgu (eqsQ C first col d pc σs) = some σ₂)
 
 end stage2
 
-/-- (a) No lost partner: a free ray of a first-stage result can still meet, after that result's
-unifier, every possible partner it has outside the first part. -/
-def CondA (C : MConstellation U) (first : Nat → Bool) : Prop :=
-  ∀ (P : Diagram U) (σ : U.Subst), P.CorrectSat (firstPart C first) →
-    U.mgu (P.eqsAll (firstPart C first)) = some σ →
-    ∀ r, P.live (firstPart C first) r → P.link r = none →
+/-- (a) No lost partner, for partners in stars outside the first stage: a free ray of a
+first-stage result can still meet, after that result's unifier, every possible partner it has in a
+star outside the first stage. -/
+def CondARest (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
+  ∀ (P : Diagram U) (σ : U.Subst), P.CorrectSat (firstPart C first col) →
+    U.mgu (P.eqsAll (firstPart C first col)) = some σ →
+    ∀ r, P.live (firstPart C first col) r → P.link r = none →
     ∀ t ∈ C.slots, first t.1 = false → Partner C (P.slot r) t →
     CommonInstance U.toUnif (U.app σ (P.ot C r)) (C.term t)
 
-/-- (b) No vanished partner: a ray outside the first part whose possible partner is in the first
-part can still meet that partner as a free ray of some first-stage result. -/
-def CondB (C : MConstellation U) (first : Nat → Bool) : Prop :=
+/-- (a) No lost partner, for partners in first-stage results: two free rays of first-stage results
+whose positions are possible partners, by a link the first stage does not make, can still meet
+after their results' unifiers. -/
+def CondAResults (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
+  ∀ (P : Diagram U) (σ : U.Subst), P.CorrectSat (firstPart C first col) →
+    U.mgu (P.eqsAll (firstPart C first col)) = some σ →
+    ∀ r, P.live (firstPart C first col) r → P.link r = none →
+    ∀ (P' : Diagram U) (σ' : U.Subst) (r' : ROcc), P'.CorrectSat (firstPart C first col) →
+      U.mgu (P'.eqsAll (firstPart C first col)) = some σ' → P'.live (firstPart C first col) r' →
+      P'.link r' = none → Partner C (P.slot r) (P'.slot r') →
+      ¬ (col (P.slot r) = true ∧ col (P'.slot r') = true) →
+      CommonInstance U.toUnif (U.app σ (P.ot C r)) (U.app σ' (P'.ot C r'))
+
+/-- (a) No lost partner, both parts. -/
+def CondA (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
+  CondARest C first col ∧ CondAResults C first col
+
+/-- (b) No vanished partner, for rays in stars outside the first stage: such a ray whose possible
+partner is in the first stage can still meet that partner as a free ray of some first-stage
+result. -/
+def CondBRest (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
   ∀ s ∈ C.slots, first s.1 = false → ∀ t, first t.1 = true → Partner C s t →
-    ∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first) ∧
-      U.mgu (P.eqsAll (firstPart C first)) = some σ ∧ P.live (firstPart C first) r ∧
-      P.link r = none ∧ P.slot r = t ∧ CommonInstance U.toUnif (C.term s) (U.app σ (P.ot C r))
+    ∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first col) ∧
+      U.mgu (P.eqsAll (firstPart C first col)) = some σ ∧ P.live (firstPart C first col) r ∧
+      P.link r = none ∧ P.slot r = t ∧
+      CommonInstance U.toUnif (C.term s) (U.app σ (P.ot C r))
+
+/-- (b) No vanished partner, for links between first-stage stars that the first stage does not
+make: the partner is a free ray of some first-stage result (that the two can still meet is
+`CondAResults`). -/
+def CondBResults (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
+  ∀ s t, first s.1 = true → first t.1 = true → Partner C s t →
+    ¬ (col s = true ∧ col t = true) →
+    ∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first col) ∧
+      U.mgu (P.eqsAll (firstPart C first col)) = some σ ∧ P.live (firstPart C first col) r ∧
+      P.link r = none ∧ P.slot r = t
+
+/-- (b) No vanished partner, both parts. -/
+def CondB (C : MConstellation U) (first : Nat → Bool) (col : Slot → Bool) : Prop :=
+  CondBRest C first col ∧ CondBResults C first col
+
+/-- Staging by stars (every colour in the first stage): the parts for first-stage results hold
+by themselves, so the conditions are those for stars outside the first stage. -/
+theorem condAResults_stars {C : MConstellation U} {first : Nat → Bool} :
+    CondAResults C first (fun _ => true) := by
+  intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hcc
+  exact absurd ⟨rfl, rfl⟩ hcc
+
+theorem condBResults_stars {C : MConstellation U} {first : Nat → Bool} :
+    CondBResults C first (fun _ => true) := by
+  intro _ _ _ _ _ hcc
+  exact absurd ⟨rfl, rfl⟩ hcc
+
+/-- Staging by colours (every star in the first stage): the parts for stars outside the first
+stage hold by themselves. -/
+theorem condARest_colours {C : MConstellation U} {col : Slot → Bool} :
+    CondARest C (fun _ => true) col := by
+  intro _ _ _ _ _ _ _ _ _ hf
+  simp at hf
+
+theorem condBRest_colours {C : MConstellation U} {col : Slot → Bool} :
+    CondBRest C (fun _ => true) col := by
+  intro _ _ hf
+  simp at hf
 
 section main
 
-variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
-  {σs : Nat → U.Subst}
+variable {C : MConstellation U} {first : Nat → Bool} {col : Slot → Bool} {d : Diagram U}
+  {pc : Nat → Nat} {σs : Nat → U.Subst}
 
 theorem ci_qt_left {r : ROcc} {u : U.Term} (h : CommonInstance U.toUnif (qt C first d pc σs r) u) :
     CommonInstance U.toUnif (C.term (d.slot r)) u := by
@@ -752,7 +844,7 @@ theorem partner_of_ci {r : ROcc} {t : Slot} (hr : d.live C r) (ht : t ∈ C.slot
 
 theorem unifies_split {θ : U.Subst} :
     Unifies U.toUnif θ (d.eqsAll C) ↔
-      Unifies U.toUnif θ (eqsFirst C first d ++ eqsCross C first d) := by
+      Unifies U.toUnif θ (eqsFirst C first col d ++ eqsCross C first col d) := by
   rw [unifies_append]
   unfold Diagram.eqsAll eqsFirst eqsCross
   simp only [unifies_linkEqs]
@@ -760,14 +852,14 @@ theorem unifies_split {θ : U.Subst} :
   · intro h
     exact ⟨fun r hr r' hl _ => h r hr r' hl trivial, fun r hr r' hl _ => h r hr r' hl trivial⟩
   · rintro ⟨h₁, h₂⟩ r hr r' hl -
-    by_cases hf : FL first d r r'
+    by_cases hf : FL first col d r r'
     · exact h₁ r hr r' hl hf
     · exact h₂ r hr r' hl hf
 
 theorem unifies_Q (hwf : d.WF C) {σ₁ τ : U.Subst}
     (hq : ∀ r, d.live C r → U.app σ₁ (d.ot C r) = qt C first d pc σs r) :
-    Unifies U.toUnif τ (appE U.toUnif σ₁ (eqsCross C first d)) ↔
-      Unifies U.toUnif τ (eqsQ C first d pc σs) := by
+    Unifies U.toUnif τ (appE U.toUnif σ₁ (eqsCross C first col d)) ↔
+      Unifies U.toUnif τ (eqsQ C first col d pc σs) := by
   rw [unifies_appE]
   unfold eqsCross eqsQ
   simp only [unifies_linkEqs]
@@ -781,16 +873,17 @@ theorem unifies_Q (hwf : d.WF C) {σ₁ τ : U.Subst}
     exact h r hr r' hl hk
 
 /-- The first stage, on the pieces of `d`: their unifiers, composed, give a most general unifier
-of the links inside the first part, which turns each ray occurrence's term into its
+of the first-stage links, which turns each ray occurrence's term into its
 second-stage term. -/
-theorem first_stage (hwf : d.WF C) (hpc : Pieces first d pc)
+theorem first_stage (hwf : d.WF C) (hpc : Pieces first col d pc)
     (hσs : ∀ v ∈ d.occ, first (d.lab v) = true →
-      U.mgu ((piece first d pc (pc v)).eqsAll (firstPart C first)) = some (σs (pc v)))
+      U.mgu ((piece first col d pc (pc v)).eqsAll (firstPart C first col)) = some (σs (pc v)))
     (θ : U.Subst) :
-    ∃ σ₁, IsMGU U.toUnif σ₁ (eqsFirst C first d) ∧
+    ∃ σ₁, IsMGU U.toUnif σ₁ (eqsFirst C first col d) ∧
       ∀ r, d.live C r → U.app σ₁ (d.ot C r) = qt C first d pc σs r := by
   obtain ⟨ι, hι⟩ := exists_id θ
-  let E : Nat → List (U.Term × U.Term) := fun c => (piece first d pc c).eqsAll (firstPart C first)
+  let E : Nat → List (U.Term × U.Term) := fun c =>
+    (piece first col d pc c).eqsAll (firstPart C first col)
   let Var : Nat → U.Var → Prop := fun c x => ∃ v ∈ d.occ, first (d.lab v) = true ∧ pc v = c ∧
     ∃ s : Slot, x ∈ U.vars (U.app (d.ren v) (C.term s))
   let cs := dedup ((d.occ.filter fun v => first (d.lab v)).map pc)
@@ -798,11 +891,11 @@ theorem first_stage (hwf : d.WF C) (hpc : Pieces first d pc)
     intro c p hp x hx
     obtain ⟨r, hr, r', hl, -, rfl⟩ := mem_linkEqs.1 hp
     obtain ⟨hlr, f1, hc⟩ := piece_live.1 (mem_rays.1 hr)
-    obtain ⟨-, -, hlk, f2⟩ := piece_link.1 hl
+    obtain ⟨-, -, hlk, hfl⟩ := piece_link.1 hl
     rcases hx with hx | hx
     · exact ⟨r.1, hlr.1, f1, hc, d.slot r, hx⟩
-    · have e := hpc.stay r r' hlk ⟨f1, f2⟩
-      exact ⟨r'.1, (hwf.live r r' hlk).2.1, f2, e ▸ hc, d.slot r', hx⟩
+    · have e := hpc.stay r r' hlk hfl
+      exact ⟨r'.1, (hwf.live r r' hlk).2.1, hfl.2.1, e ▸ hc, d.slot r', hx⟩
   have hdisj : ∀ c c', c ≠ c' → ∀ x, Var c x → ¬ Var c' x := by
     rintro c c' hcc' x ⟨v, -, -, hv, s, hx⟩ ⟨v', -, -, hv', s', hx'⟩
     exact hwf.apart v v' (fun e => hcc' (by rw [← hv, ← hv', e])) s s' x hx hx'
@@ -821,11 +914,11 @@ theorem first_stage (hwf : d.WF C) (hpc : Pieces first d pc)
       have hlr := mem_rays.1 hr
       have hc : pc r.1 ∈ cs := mem_dedup.2
         (List.mem_map.2 ⟨r.1, List.mem_filter.2 ⟨hlr.1, by simpa using hfl.1⟩, rfl⟩)
-      exact (unifies_piece.1 (h _ hc)) r r' hlr hfl.1 rfl hl hfl.2
+      exact (unifies_piece.1 (h _ hc)) r r' hlr hfl.1 rfl hl hfl
     · intro h c _
       apply unifies_piece.2
-      intro r r' hlr f1 _ hl f2
-      exact h r (mem_rays.2 hlr) r' hl ⟨f1, f2⟩
+      intro r r' hlr _ _ hl hfl
+      exact h r (mem_rays.2 hlr) r' hl hfl
   · intro r hr
     unfold qt
     split
@@ -838,17 +931,18 @@ theorem first_stage (hwf : d.WF C) (hpc : Pieces first d pc)
       rintro x hx c - ⟨v, -, fv, -, s, hxv⟩
       exact hwf.apart v r.1 (fun e => fr (e ▸ fv)) s (d.slot r) x hxv hx
 
-theorem path_to_qpath (hwf : d.WF C) (hpc : Pieces first d pc) {u v : Nat}
-    (hp : d.Path (fun _ _ => True) u v) : QPath first d pc u v := by
+theorem path_to_qpath (hwf : d.WF C) (hpc : Pieces first col d pc) {u v : Nat}
+    (hp : d.Path (fun _ _ => True) u v) : QPath first col d pc u v := by
   induction hp with
   | refl => exact QPath.refl _
   | @tail v' w' j k _ hl _ ih =>
-    by_cases hf : FL first d (v', j) (w', k)
-    · exact QPath.jump ih hf.1 hf.2 (hwf.live _ _ hl).2.1 (hpc.stay _ _ hl hf)
+    by_cases hf : FL first col d (v', j) (w', k)
+    · exact QPath.jump ih hf.1 hf.2.1 (hwf.live _ _ hl).2.1 (hpc.stay _ _ hl hf)
     · exact QPath.link j k ih hl hf
 
-theorem qpath_to_path (hwf : d.WF C) (hpc : Pieces first d pc) {u v : Nat}
-    (hp : QPath first d pc u v) (hu : u ∈ d.occ) : v ∈ d.occ ∧ d.Path (fun _ _ => True) u v := by
+theorem qpath_to_path (hwf : d.WF C) (hpc : Pieces first col d pc) {u v : Nat}
+    (hp : QPath first col d pc u v) (hu : u ∈ d.occ) :
+    v ∈ d.occ ∧ d.Path (fun _ _ => True) u v := by
   induction hp with
   | refl => exact ⟨hu, Diagram.Path.refl _⟩
   | link j k _ hl _ ih =>
@@ -860,29 +954,30 @@ theorem qpath_to_path (hwf : d.WF C) (hpc : Pieces first d pc) {u v : Nat}
 
 /-- **Cutting a diagram into stages.** Without competition, and with no lost and no vanished
 partner, a diagram of the whole constellation is correct and saturated exactly when its pieces
-are correct saturated diagrams of the first part and the diagram they form with the rest is a
-correct saturated diagram of the second stage. -/
-theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C first)
-    (hwf : d.WF C) (hpc : Pieces first d pc) :
+are correct saturated diagrams of the first stage and the diagram they form with the rest is a
+correct saturated diagram of the second stage. The first stage is any choice of stars and of
+colours: staging by stars and staging by colours are two cases. -/
+theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first col) (hb : CondB C first col)
+    (hwf : d.WF C) (hpc : Pieces first col d pc) :
     d.CorrectSat C ↔
       (∀ v ∈ d.occ, first (d.lab v) = true →
-        (piece first d pc (pc v)).CorrectSat (firstPart C first)) ∧
+        (piece first col d pc (pc v)).CorrectSat (firstPart C first col)) ∧
       ∃ σs : Nat → U.Subst, (∀ v ∈ d.occ, first (d.lab v) = true →
-          U.mgu ((piece first d pc (pc v)).eqsAll (firstPart C first)) = some (σs (pc v))) ∧
-        Stage2 C first d pc σs := by
+          U.mgu ((piece first col d pc (pc v)).eqsAll (firstPart C first col)) = some (σs (pc v))) ∧
+        Stage2 C first col d pc σs := by
   constructor
   · rintro ⟨-, hcon, hsat, σ, hσ⟩
     have hU : Unifies U.toUnif σ (d.eqsAll C) := (mgu_isMGU hσ).1
-    have hUp : ∀ c, Unifies U.toUnif σ ((piece first d pc c).eqsAll (firstPart C first)) :=
+    have hUp : ∀ c, Unifies U.toUnif σ ((piece first col d pc c).eqsAll (firstPart C first col)) :=
       fun c => unifies_piece.2 (fun r r' hl _ _ hlk _ =>
         (unifies_linkEqs.1 hU) r (mem_rays.2 hl) r' hlk trivial)
     have pcs : ∀ v ∈ d.occ, first (d.lab v) = true →
-        (piece first d pc (pc v)).CorrectSat (firstPart C first) := by
+        (piece first col d pc (pc v)).CorrectSat (firstPart C first col) := by
       intro v hv fv
       refine ⟨piece_wf hwf hpc _, piece_connected hpc hv fv, ?_, mgu_of_unifies (hUp _)⟩
       rintro r hr ⟨t, ht⟩ hnone
       obtain ⟨hl, f1, hc⟩ := piece_live.1 hr
-      obtain ⟨hpt, -, ft⟩ := partner_firstPart.1 ht
+      obtain ⟨hpt, -, ft, c1, ct⟩ := partner_firstPart.1 ht
       cases hlk : d.link r with
       | none => exact hsat r hl ⟨t, hpt⟩ hlk
       | some r' =>
@@ -890,12 +985,14 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
         have f2 : first (d.lab r'.1) = true := by
           have e1 : d.lab r'.1 = t.1 := congrArg Prod.fst e
           rw [e1]; exact ft
-        have := piece_link.2 ⟨f1, hc, hlk, f2⟩
+        have c2 : col (d.slot r') = true := by rw [e]; exact ct
+        have := piece_link.2 ⟨f1, hc, hlk, ⟨f1, f2, c1, c2⟩⟩
         rw [hnone] at this; cases this
     let σs : Nat → U.Subst := fun c =>
-      (U.mgu ((piece first d pc c).eqsAll (firstPart C first))).getD σ
+      (U.mgu ((piece first col d pc c).eqsAll (firstPart C first col))).getD σ
     have hσs : ∀ v ∈ d.occ, first (d.lab v) = true →
-        U.mgu ((piece first d pc (pc v)).eqsAll (firstPart C first)) = some (σs (pc v)) := by
+        U.mgu ((piece first col d pc (pc v)).eqsAll (firstPart C first col)) =
+          some (σs (pc v)) := by
       intro v hv fv
       obtain ⟨σ', h'⟩ := (pcs v hv fv).2.2.2
       simp [σs, h']
@@ -938,13 +1035,23 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
       have hts : t ∈ C.slots := ht.2.1
       have hsg : Compat C (d.slot r) t := ht.2.2.1
       by_cases fr : first (d.lab r.1) = true
-      · have hlive : (piece first d pc (pc r.1)).live (firstPart C first) r :=
+      · have hlive : (piece first col d pc (pc r.1)).live (firstPart C first col) r :=
           piece_live.2 ⟨hr, fr, rfl⟩
+        have hA1 := ha.1 _ _ (pcs r.1 hr.1 fr) (hσs r.1 hr.1 fr) r hlive (piece_link_none hnone)
+        have hA2 := ha.2 _ _ (pcs r.1 hr.1 fr) (hσs r.1 hr.1 fr) r hlive (piece_link_none hnone)
         by_cases ft : first t.1 = true
-        · exact (pcs r.1 hr.1 fr).2.2.1 r hlive ⟨t, partner_firstPart.2 ⟨ht, fr, ft⟩⟩
-            (piece_link_none hnone)
-        · have hci := ha _ _ (pcs r.1 hr.1 fr) (hσs r.1 hr.1 fr) r hlive (piece_link_none hnone)
-            t hts (by simpa using ft) ht
+        · by_cases hcc : col (d.slot r) = true ∧ col t = true
+          · exact (pcs r.1 hr.1 fr).2.2.1 r hlive
+              ⟨t, partner_firstPart.2 ⟨ht, fr, ft, hcc.1, hcc.2⟩⟩ (piece_link_none hnone)
+          · obtain ⟨P, σ', r', hP, hσ', hr', hn', hslot⟩ := hb.2 (d.slot r) t fr ft ht hcc
+            have hci := hA2 P σ' r' hP hσ' hr' hn' (by rw [hslot]; exact ht)
+              (by rw [hslot]; exact hcc)
+            apply hqs r hr hnone
+            right
+            refine ⟨P, σ', r', hP, hσ', hr', hn', by rw [hslot]; exact hsg, ?_⟩
+            simp only [qt, fr, ite_true]
+            exact hci
+        · have hci := hA1 t hts (by simpa using ft) ht
           apply hqs r hr hnone
           left
           refine ⟨t, hts, by simpa using ft, hsg, ?_⟩
@@ -954,7 +1061,7 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
         apply hqs r hr hnone
         by_cases ft : first t.1 = true
         · obtain ⟨P, σ', r', hP, hσ', hr', hn', hslot, hci⟩ :=
-            hb (d.slot r) hr.2 (by simp only [Diagram.slot]; simpa using fr) t ft ht
+            hb.1 (d.slot r) hr.2 (by simp only [Diagram.slot]; simpa using fr) t ft ht
           right
           refine ⟨P, σ', r', hP, hσ', hr', hn', by rw [hslot]; exact hsg, ?_⟩
           rw [hq]
@@ -965,22 +1072,22 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
           exact ci_ren (hwf.inv r.1) ht.2.2.2
     · -- correct
       obtain ⟨σ₁, hm, hq⟩ := first_stage hwf hpc hσs σ₂
-      have h₂ : IsMGU U.toUnif σ₂ (appE U.toUnif σ₁ (eqsCross C first d)) :=
+      have h₂ : IsMGU U.toUnif σ₂ (appE U.toUnif σ₁ (eqsCross C first col d)) :=
         isMGU_congr (fun τ => (unifies_Q hwf hq).symm) (mgu_isMGU hσ₂)
       exact mgu_of_unifies (unifies_split.2 (isMGU_comp hm h₂).1)
 
 /-- **The results agree up to renaming.** The joint unifier `σ` and the staged one (the first
 stage's `σ₁`, then the second stage's `σ₂`) are each an instance of the other; `σ₁` turns every
 ray occurrence's term into its second-stage term. -/
-theorem results_agree (hwf : d.WF C) (hpc : Pieces first d pc)
+theorem results_agree (hwf : d.WF C) (hpc : Pieces first col d pc)
     (hσs : ∀ v ∈ d.occ, first (d.lab v) = true →
-      U.mgu ((piece first d pc (pc v)).eqsAll (firstPart C first)) = some (σs (pc v)))
+      U.mgu ((piece first col d pc (pc v)).eqsAll (firstPart C first col)) = some (σs (pc v)))
     {σ σ₂ : U.Subst} (hσ : U.mgu (d.eqsAll C) = some σ)
-    (hσ₂ : U.mgu (eqsQ C first d pc σs) = some σ₂) :
+    (hσ₂ : U.mgu (eqsQ C first col d pc σs) = some σ₂) :
     ∃ σ₁, (∀ r, d.live C r → U.app σ₁ (d.ot C r) = qt C first d pc σs r) ∧
       EquallyGeneral U.toUnif (U.comp σ₁ σ₂) σ := by
   obtain ⟨σ₁, hm, hq⟩ := first_stage hwf hpc hσs σ
-  have h₂ : IsMGU U.toUnif σ₂ (appE U.toUnif σ₁ (eqsCross C first d)) :=
+  have h₂ : IsMGU U.toUnif σ₂ (appE U.toUnif σ₁ (eqsCross C first col d)) :=
     isMGU_congr (fun τ => (unifies_Q hwf hq).symm) (mgu_isMGU hσ₂)
   have hc : IsMGU U.toUnif (U.comp σ₁ σ₂) (d.eqsAll C) :=
     isMGU_congr (fun τ => unifies_split.symm) (isMGU_comp hm h₂)
@@ -988,11 +1095,11 @@ theorem results_agree (hwf : d.WF C) (hpc : Pieces first d pc)
 
 /-- So each free ray's result in one run is an instance of its result in the other, by the same
 two substitutions for every ray. -/
-theorem results_rename (hwf : d.WF C) (hpc : Pieces first d pc)
+theorem results_rename (hwf : d.WF C) (hpc : Pieces first col d pc)
     (hσs : ∀ v ∈ d.occ, first (d.lab v) = true →
-      U.mgu ((piece first d pc (pc v)).eqsAll (firstPart C first)) = some (σs (pc v)))
+      U.mgu ((piece first col d pc (pc v)).eqsAll (firstPart C first col)) = some (σs (pc v)))
     {σ σ₂ : U.Subst} (hσ : U.mgu (d.eqsAll C) = some σ)
-    (hσ₂ : U.mgu (eqsQ C first d pc σs) = some σ₂) :
+    (hσ₂ : U.mgu (eqsQ C first col d pc σs) = some σ₂) :
     ∃ ρ ρ' : U.Subst, ∀ r, d.live C r →
       U.app σ (d.ot C r) = U.app ρ (U.app σ₂ (qt C first d pc σs r)) ∧
       U.app σ₂ (qt C first d pc σs r) = U.app ρ' (U.app σ (d.ot C r)) := by
