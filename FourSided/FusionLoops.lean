@@ -39,8 +39,7 @@ second stage sees each piece as one star: its free rays, with the piece's unifie
 Its possible partners are rays of stars outside the first stage and free rays of any first-stage
 result (`PsiPartner`). `Stage2` reads the second-stage diagram on the whole diagram.
 
-**Conditions.** No competition: every ray position has at most one possible partner, those of
-its own star counting (`NoComp (Partner C)`). And no late clash, in two parts:
+**Conditions.** No late clash, in two parts:
 * `CondA`, no lost partner: a free ray of a first-stage result can still meet each partner it has
   by a link the first stage does not make, after the unifiers of the first stage;
 * `CondB`, no vanished partner: a ray whose partner is in the first stage, by a link the first
@@ -49,6 +48,13 @@ Each has a part for partners in stars outside the first stage (`CondARest`, `Con
 for partners in first-stage results (`CondAResults`, `CondBResults`). Staging by stars needs only
 the parts for stars outside the first stage (`condAResults_stars`, `condBResults_stars`), staging
 by colours only the parts for first-stage results (`condARest_colours`, `condBRest_colours`).
+Competition (a ray position with several possible partners, those of its own star counting) is
+allowed. The one kind that could change the result, a first-stage ray with a possible partner in
+the first stage and another that the first stage does not reach, is excluded by `CondB`
+(`condB_no_split`): some correct saturated first-stage result would have that ray free while its
+partner in the first stage is still there. Any other competition lies on one side of the cut, or
+is a ray outside the first stage choosing between partners on both sides, and the two runs see it
+alike.
 
 **Results.**
 * `cut_expand`: a diagram is a correct saturated diagram of the whole constellation exactly when
@@ -961,12 +967,36 @@ theorem qpath_to_path (hwf : d.WF C) (hpc : Pieces first col d pc) {u v : Nat}
     obtain ⟨hv, p⟩ := ih
     exact ⟨hw, path_trans p (path_mono (fun _ _ _ => trivial) (hpc.conn _ hv _ hw fv fw e))⟩
 
-/-- **Cutting a diagram into stages.** Without competition, and with no lost and no vanished
-partner, a diagram of the whole constellation is correct and saturated exactly when its pieces
-are correct saturated diagrams of the first stage and the diagram they form with the rest is a
-correct saturated diagram of the second stage. The first stage is any choice of stars and of
-colours: staging by stars and staging by colours are two cases. -/
-theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first col) (hb : CondB C first col)
+/-- No vanished partner rules out the one competition that matters: a first-stage ray that has a
+possible partner inside the first stage (`t`) cannot be linked, in any diagram, to a ray that
+the first stage does not reach (`u`). For then some correct saturated first-stage result would
+have that ray free, while it still has the partner `t` there. -/
+theorem condB_no_split (hb : CondB C first col) {s t u : Slot} (hst : Partner C s t)
+    (fs : first s.1 = true) (ft : first t.1 = true) (cs : col s = true) (ct : col t = true)
+    (hsu : Partner C s u) (hnot : ¬ (first u.1 = true ∧ col u = true)) : False := by
+  have hus := partner_symm hsu
+  have key : ∃ (P : Diagram U) (r : ROcc), P.CorrectSat (firstPart C first col) ∧
+      P.live (firstPart C first col) r ∧ P.link r = none ∧ P.slot r = s := by
+    by_cases fu : first u.1 = true
+    · have cu : ¬ col u = true := fun h => hnot ⟨fu, h⟩
+      obtain ⟨P, -, r, h1, -, h3, h4, h5⟩ := hb.2 u s fu fs hus (fun h => cu h.1)
+      exact ⟨P, r, h1, h3, h4, h5⟩
+    · have fu' : first u.1 = false := by simpa using fu
+      obtain ⟨P, -, r, h1, -, h3, h4, h5, -⟩ := hb.1 u hus.1 fu' s fs hus
+      exact ⟨P, r, h1, h3, h4, h5⟩
+  obtain ⟨P, r, hP, hl, hn, hs⟩ := key
+  have h1 : Partner C (P.slot r) t := by rw [hs]; exact hst
+  have h2 : first (P.slot r).1 = true := by rw [hs]; exact fs
+  have h3 : col (P.slot r) = true := by rw [hs]; exact cs
+  exact hP.2.2.1 r hl ⟨t, partner_firstPart.2 ⟨h1, h2, ft, h3, ct⟩⟩ hn
+
+/-- **Cutting a diagram into stages.** With no lost and no vanished partner (competition is allowed:
+`condB_no_split` excludes the only kind that would matter), a diagram of the whole constellation is
+correct and saturated exactly when its pieces are correct saturated diagrams of the first stage and
+the diagram they form with the rest is a correct saturated diagram of the second stage. The first
+stage is any choice of stars and of colours: staging by stars and staging by colours are two cases.
+-/
+theorem cut_expand (ha : CondA C first col) (hb : CondB C first col)
     (hwf : d.WF C) (hpc : Pieces first col d pc) :
     d.CorrectSat C ↔
       (∀ v ∈ d.occ, first (d.lab v) = true →
@@ -986,17 +1016,14 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first col) (hb : Con
       refine ⟨piece_wf hwf hpc _, piece_connected hpc hv fv, ?_, mgu_of_unifies (hUp _)⟩
       rintro r hr ⟨t, ht⟩ hnone
       obtain ⟨hl, f1, hc⟩ := piece_live.1 hr
-      obtain ⟨hpt, -, ft, c1, ct⟩ := partner_firstPart.1 ht
+      obtain ⟨hpt, fs, ft, c1, ct⟩ := partner_firstPart.1 ht
       cases hlk : d.link r with
       | none => exact hsat r hl ⟨t, hpt⟩ hlk
       | some r' =>
-        have e : d.slot r' = t := hnc _ _ _ (hwf.conn r r' hlk) hpt
-        have f2 : first (d.lab r'.1) = true := by
-          have e1 : d.lab r'.1 = t.1 := congrArg Prod.fst e
-          rw [e1]; exact ft
-        have c2 : col (d.slot r') = true := by rw [e]; exact ct
-        have := piece_link.2 ⟨f1, hc, hlk, ⟨f1, f2, c1, c2⟩⟩
-        rw [hnone] at this; cases this
+        by_cases hin : first (d.lab r'.1) = true ∧ col (d.slot r') = true
+        · have := piece_link.2 ⟨f1, hc, hlk, ⟨f1, hin.1, c1, hin.2⟩⟩
+          rw [hnone] at this; cases this
+        · exact condB_no_split hb hpt fs ft c1 ct (hwf.conn r r' hlk) hin
     let σs : Nat → U.Subst := fun c =>
       (U.mgu ((piece first col d pc c).eqsAll (firstPart C first col))).getD σ
     have hσs : ∀ v ∈ d.occ, first (d.lab v) = true →
