@@ -42,3 +42,4 @@ import FourSided.PieceSymmetry
 import FourSided.SkeletonBridge
 import FourSided.StagedCut
 import FourSided.GirardReading
+import FourSided.TreeCut

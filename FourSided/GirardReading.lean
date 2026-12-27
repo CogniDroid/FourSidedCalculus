@@ -31,7 +31,8 @@ leaves alone, as uncoloured, the rays that face the rest. It speaks only of pair
 so it can be checked on the constellation itself, unlike the conditions of `FusionLoops`, which
 speak of every first-stage diagram. Without it the statement fails: with A = [+p(X), q(X)], q
 neutral, and B = [-p(a)], staged by stars with A first and every colour, all at once gives q(a),
-and in stages nothing, since the first stage leaves +p(X) free and active (argued by hand).
+and in stages nothing, since the first stage leaves +p(X) free and active (argued by hand, and
+checked by computer).
 
 **Results.**
 * `cut_complete`: with that assumption and no other (no conditions on lost or vanished partners;
@@ -51,15 +52,17 @@ and in stages nothing, since the first stage leaves +p(X) free and active (argue
 No strong normalisation is needed: the statement is about each diagram, of any size, and says
 nothing on whether there are finitely many.
 
-**Not covered here.** Girard's diagrams are trees; here a diagram may have loops and copies, as in
-Eng's execution. That a diagram is a tree exactly when its pieces and its second-stage diagram are
-is not proved here (argued by hand: a connected part of a tree is a tree, and gluing trees along a
-tree gives a tree). With loops, pieces can have symmetries and the plain counts can differ: in the
-example of `FusionLoops` every ray has a possible partner, so complete is the same as saturated
-there, and staged by colours the counts are 11 and 15. Checked by computer, in Girard's reading
-with trees and staging by colours: staged and joint runs agree, with multiplicities, in all 2,988
-runs on random constellations that finished, up to six stars once expanded (12 were too slow),
-and on the late clash and on a variant of it whose stars meet Girard's conditions.
+**Trees.** Girard's diagrams are trees; here a diagram may have loops and copies, as in Eng's
+execution. That a diagram is a tree exactly when its pieces and its second-stage diagram are is
+`TreeCut.tree_cut`, for diagrams whose occurrences are listed once each, so the result holds for
+trees too. With loops, pieces can have symmetries and the plain counts can differ: in the example
+of `FusionLoops` every ray has a possible partner, so complete is the same as saturated there, and
+staged by colours the counts are 11 and 15. Checked by computer, staging by colours, up to six
+stars once expanded: with trees, staged and joint runs agree, with multiplicities, in all 2,988
+runs on random constellations that finished (12 were too slow); with loops and copies, they give
+the same result sets in all 2,992 runs that finished (4 constellations were too slow), and the
+same multiplicities up to the symmetries of the pieces; and on the late clash and on a variant of
+it whose stars meet Girard's conditions, both give nothing either way.
 -/
 
 namespace FusionLoops
