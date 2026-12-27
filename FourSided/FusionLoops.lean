@@ -83,8 +83,10 @@ form, proved in `PieceSymmetry` for diagrams read by their skeletons (occurrence
 links, without renamings of variables): two diagrams with the same first stage are isomorphic
 exactly when their second-stage diagrams are, each first-stage result allowed an automorphism of
 its piece (`PieceSymmetry.Cut.isomorphic_iff_staged`), and every diagram is the gluing of its own
-second-stage diagram (`PieceSymmetry.Cut.cut_iso`). Not proved there: that correct and saturated
-depend only on the skeleton, and that every second-stage diagram comes from some diagram. Checked
+second-stage diagram (`PieceSymmetry.Cut.cut_iso`). That correct and saturated depend only on
+the skeleton, up to isomorphism, is `SkeletonBridge.correctSat_iff_of_iso`, for a unifier that
+can combine substitutions on terms with no variable in common (Robinson's can). Not proved: that
+every second-stage diagram comes from some diagram. Checked
 by computer: 11 and 11 in this example; on the random constellations below, every run where both
 conditions held agrees when staged diagrams are counted up to them. The second stage's
 constellation has a star for every first-stage result, infinitely many when there are loops,
