@@ -73,7 +73,9 @@ B = [-p(Y), +b(Y), -b(Y)], whose copies close cycles too, there is no competitio
 conditions hold, yet up to six stars there are 11 joint diagrams and 15 staged ones, by stars or
 by colours: a staged diagram fixes the order of a cycle's free rays, which a rotation of the cycle
 changes in the joint diagram. Checked by computer, with the counts predicted by hand. The proposed
-form, open: the diagrams match up to the symmetries of the pieces. The second stage's
+form, checked by computer, not proved here: the diagrams match up to the symmetries of the pieces
+(11 and 11 in this example; on the random constellations below, every run where both conditions
+held agrees when staged diagrams are counted up to them). The second stage's
 constellation has a star for every first-stage result, infinitely many when there are loops,
 while constellations here are finite lists of ray positions; so the second-stage diagrams are
 read on the joint diagram (`Stage2`) and not built on their own. On random constellations the
@@ -83,7 +85,8 @@ without mirrors, and 413 with mirrors allowed (12 of their 826 staged runs too s
 For staging by colours, the same 747 constellations, each staged two ways (one colour first, then
 the other): the multiplicities agreed in all 1,488 runs where both conditions held, and the
 results differed in the 6 where they did not; with competition, the result sets agreed wherever
-both conditions held, but in 8 runs the multiplicities did not.
+both conditions held, but in 8 runs the multiplicities did not, each with a piece that has a
+symmetry; counted up to the symmetries of the pieces, all 1,301 such runs agree.
 
 Both conditions are needed: the late-clash constellation of `LateClash` loses a partner (fails
 `CondA`), and a first part whose every diagram clashes leaves a partner without results (fails
