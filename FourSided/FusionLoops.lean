@@ -18,7 +18,9 @@ actualisation of a correct saturated diagram, and a star may occur in a diagram 
 **Mirrors** (`MConstellation`, `Compat`, `Partner`). A ray position may be a mirror, a self-dual
 ray: it meets rays that are mirrors too, the same ray in a copy of its own star included. Other
 rays meet rays of the opposite sign. With no mirrors this is Eng's duality and the possible
-connections of `FusionVariables` (`partner_eng`).
+connections of `FusionVariables` (`partner_eng`). A mirror always meets itself in another copy
+(`partner_mirror_self`), so without competition that is its only possible partner
+(`noComp_mirror`): a lost or vanished partner below is always an ordinary ray's.
 
 **Diagrams** (`Diagram`, `Diagram.WF`). Occurrences of stars, each labelled by its star; links
 between two different ray occurrences, each used once, at possible connections (`Partner`, Eng's
@@ -66,7 +68,9 @@ allowed (12 of their 826 staged runs too slow to finish). Staging by colours is 
 
 Both conditions are needed: the late-clash constellation of `LateClash` loses a partner (fails
 `CondA`), and a first part whose every diagram clashes leaves a partner without results (fails
-`CondB`); in both the order changes the result.
+`CondB`); in both the order changes the result. Checked by computer, they stay needed with
+mirrors present: with a mirror added to any one star of either case, with its own variable or
+sharing one, the order still changes the result.
 -/
 
 namespace FusionLoops
@@ -366,6 +370,18 @@ theorem compat_symm {C : MConstellation U} {s t : Slot} (h : Compat C s t) : Com
 
 theorem partner_symm {C : MConstellation U} {s t : Slot} (h : Partner C s t) : Partner C t s :=
   ⟨h.2.1, h.1, compat_symm h.2.2.1, ci_symm h.2.2.2⟩
+
+/-- A mirror always meets the same ray in another copy of its own star: a term has a common
+instance with itself. -/
+theorem partner_mirror_self {C : MConstellation U} {s : Slot} (hs : s ∈ C.slots) (hm : C.mirror s)
+    (θ : U.Subst) : Partner C s s :=
+  ⟨hs, hs, Or.inr ⟨hm, hm⟩, θ, θ, rfl⟩
+
+/-- So, without competition, a mirror's only possible partner is itself: a lost or a vanished
+partner is never a mirror's. -/
+theorem noComp_mirror {C : MConstellation U} (hnc : NoComp (Partner C)) {s t : Slot}
+    (hm : C.mirror s) (θ : U.Subst) (h : Partner C s t) : t = s :=
+  hnc s t s h (partner_mirror_self h.1 hm θ)
 
 /-- With no mirrors, a possible connection is one of `FusionVariables`: opposite signs, and a
 common instance. -/
