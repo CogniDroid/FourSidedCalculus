@@ -37,8 +37,12 @@ over a list, many substitutions combined into one where their families of terms 
 variable two by two. `glue_occ`: the two together, for two diagrams with the same occurrences,
 the second well formed: one substitution acts on every occurrence's terms, as renamed in the
 second, as `θ` acts on them as renamed in the first (`Diagram.WF.apart` gives the condition).
-Not done here: translating the link equations, and the conclusion that correctness does not
-depend on how the occurrences' variables are renamed apart.
+`correct_of_skel`, `correct_iff_of_skel`: two well-formed diagrams with the same occurrences,
+stars and links, differing at most in how their occurrences' variables are renamed apart, are
+correct together. So correctness, like saturation and connectedness, is a property of the
+skeleton, under the combining law (which Robinson's terms satisfy). Not done here: the same for
+isomorphic skeletons numbered differently (an isomorphism moves occurrences, and renamings must
+be moved with them).
 -/
 
 namespace SkeletonBridge
@@ -212,5 +216,38 @@ theorem glue_occ {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.to
     exact hwf'.apart v w hvw s s' x hx
   obtain ⟨θ', hθ'⟩ := glue_list σ P hap d'.occ
   exact ⟨θ', fun v hv s => by rw [hθ' v hv _ ⟨s, rfl⟩, hs]⟩
+
+/-- **Correctness does not depend on the renamings.** If a diagram is correct, so is any
+well-formed diagram with the same occurrences, stars and links: a solution of the first one's
+link equations, carried occurrence by occurrence to the second one's renamings, solves the
+second one's. -/
+theorem correct_of_skel {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.toUnifV}
+    (hwf' : d'.WF C) (hocc : d'.occ = d.occ) (hlab : d'.lab = d.lab) (hlink : d'.link = d.link)
+    (h : d.Correct C) : d'.Correct C := by
+  obtain ⟨σ, hσ⟩ := h
+  have hU := (mgu_isMGU hσ).1
+  obtain ⟨θ', hθ'⟩ := glue_occ (d := d) hwf' σ
+  have es : ∀ q : ROcc, d'.slot q = d.slot q := fun q => by
+    show (d'.lab q.1, q.2) = (d.lab q.1, q.2)
+    rw [hlab]
+  have live : ∀ q, d'.live C q → d.live C q := fun q hq =>
+    ⟨hocc ▸ hq.1, (es q) ▸ hq.2⟩
+  apply mgu_of_unifies (θ := θ')
+  show Unifies U.toUnif θ' (linkEqs (d'.rays C) d'.link (fun _ _ => True) (d'.ot C))
+  rw [unifies_linkEqs]
+  intro r hr r' hl _
+  have hr' : d'.live C r := mem_rays.1 hr
+  have hl2 := hwf'.live r r' hl
+  show U.app θ' (U.app (d'.ren r.1) (C.term (d'.slot r))) =
+    U.app θ' (U.app (d'.ren r'.1) (C.term (d'.slot r')))
+  rw [hθ' r.1 hr'.1, hθ' r'.1 hl2.2.1, es r, es r']
+  have hl' : d.link r = some r' := by rw [← hlink]; exact hl
+  exact (unifies_linkEqs.1 hU) r (mem_rays.2 (live r hr')) r' hl' trivial
+
+theorem correct_iff_of_skel {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.toUnifV}
+    (hwf : d.WF C) (hwf' : d'.WF C) (hocc : d'.occ = d.occ) (hlab : d'.lab = d.lab)
+    (hlink : d'.link = d.link) : d.Correct C ↔ d'.Correct C :=
+  ⟨correct_of_skel hwf' hocc hlab hlink,
+    correct_of_skel hwf hocc.symm hlab.symm hlink.symm⟩
 
 end SkeletonBridge
