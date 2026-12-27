@@ -85,8 +85,11 @@ exactly when their second-stage diagrams are, each first-stage result allowed an
 its piece (`PieceSymmetry.Cut.isomorphic_iff_staged`), and every diagram is the gluing of its own
 second-stage diagram (`PieceSymmetry.Cut.cut_iso`). That correct and saturated depend only on
 the skeleton, up to isomorphism, is `SkeletonBridge.correctSat_iff_of_iso`, for a unifier that
-can combine substitutions on terms with no variable in common (Robinson's can). Not proved: that
-every second-stage diagram comes from some diagram. Checked
+can combine substitutions on terms with no variable in common (Robinson's can). And every good
+second-stage diagram, its links read both ways and each first-stage result the chosen
+representative of its class, is the cut of a diagram, its own gluing
+(`StagedCut.staged_is_cut`); so diagrams and second-stage diagrams up to the symmetries of the
+pieces correspond one to one, each way. Checked
 by computer: 11 and 11 in this example; on the random constellations below, every run where both
 conditions held agrees when staged diagrams are counted up to them. The second stage's
 constellation has a star for every first-stage result, infinitely many when there are loops,

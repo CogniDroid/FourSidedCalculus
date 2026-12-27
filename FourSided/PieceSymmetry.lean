@@ -47,10 +47,11 @@ So a class of diagrams of the run all at once is a class of second-stage diagram
 symmetries of the pieces: the staged run's count, divided out by those symmetries, is the joint
 count. Without symmetric pieces every automorphism is the identity and the two counts agree.
 
-**Not covered here.** The link to `FusionLoops`' diagrams with their renamings: that being
-correct and saturated depends only on the skeleton is Eng's reading of diagrams up to renaming,
-not proved here. That every good staged diagram is the cut of some diagram numbered by natural
-numbers (its gluing is numbered by pairs) is not stated.
+**Covered elsewhere.** That being correct and saturated depends only on the skeleton, up to
+isomorphism, is `SkeletonBridge.correctSat_iff_of_iso`, for a unifier that can combine
+substitutions on terms with no variable in common (Robinson's can). That every good second-stage
+diagram, its links read both ways and its results the chosen representatives, is the cut of a
+diagram numbered by natural numbers is `StagedCut.staged_is_cut`.
 -/
 
 namespace PieceSymmetry
