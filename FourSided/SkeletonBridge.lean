@@ -25,7 +25,13 @@ variables, to those skeletons.
   such a one.
 
 So saturation and connectedness are properties of the skeleton, and of its isomorphism class.
-Not done here: correctness, which depends on the renamings.
+
+**Combining substitutions**, the first step towards correctness, which depends on the renamings.
+`UnifG` adds one law to the unifier interface of `FusionLoops`: two substitutions can be combined
+into one that acts as the first on one family of terms and as the second on another, when no
+variable occurs in both families (`UnifG.glue`). `robinson_glue` proves it for Robinson's terms,
+so `robinsonG` is an instance with no assumption left. Not done here: using the law to show that
+correctness does not depend on how the occurrences' variables are renamed apart.
 -/
 
 namespace SkeletonBridge
@@ -119,5 +125,36 @@ theorem connS_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β}
 theorem connS_iff_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β} {g : β → α}
     (hI : IsIso e e' f g) (hc : Closed e) : ConnS e ↔ ConnS e' :=
   ⟨connS_of_iso hI hc, connS_of_iso (isIso_symm hI) (iso_closed (isIso_symm hI) hc)⟩
+
+/-! ## Combining substitutions -/
+
+/-- The unifier interface of `FusionLoops` with one more law: substitutions that act on families
+of terms with no variable in common combine into one. -/
+structure UnifG extends UnifV where
+  glue : ∀ (σ τ : Subst) (P Q : Term → Prop),
+    (∀ t t', P t → Q t' → ∀ x ∈ vars t, x ∉ vars t') →
+    ∃ θ : Subst, (∀ t, P t → app θ t = app σ t) ∧ (∀ t, Q t → app θ t = app τ t)
+
+/-- For Robinson's terms: take each variable from the first substitution if it occurs in the
+first family, and from the second otherwise. -/
+theorem robinson_glue (σ τ : RobinsonUnifier.Subst) (P Q : RobinsonUnifier.Term → Prop)
+    (h : ∀ t t', P t → Q t' → ∀ x ∈ RobinsonUnifier.vars t, x ∉ RobinsonUnifier.vars t') :
+    ∃ θ : RobinsonUnifier.Subst, (∀ t, P t → RobinsonUnifier.inst θ t = RobinsonUnifier.inst σ t) ∧
+      (∀ t, Q t → RobinsonUnifier.inst θ t = RobinsonUnifier.inst τ t) := by
+  classical
+  refine ⟨fun x => if ∃ t, P t ∧ x ∈ RobinsonUnifier.vars t then σ x else τ x, ?_, ?_⟩
+  · intro t ht
+    apply RobinsonUnifier.inst_congr
+    intro y hy
+    exact ite_eq_left ⟨t, ht, hy⟩
+  · intro t ht
+    apply RobinsonUnifier.inst_congr
+    intro y hy
+    apply ite_eq_right
+    rintro ⟨t', ht', hy'⟩
+    exact h t' t ht' ht y hy' hy
+
+/-- Robinson's unification, with the law for combining substitutions. -/
+def robinsonG : UnifG := { robinsonV with glue := robinson_glue }
 
 end SkeletonBridge
