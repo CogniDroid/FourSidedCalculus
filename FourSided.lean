@@ -37,3 +37,4 @@ import FourSided.FusionCopies
 import FourSided.LateClash
 import FourSided.FusionVariables
 import FourSided.RobinsonUnifier
+import FourSided.FusionLoops

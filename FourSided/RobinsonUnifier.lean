@@ -22,6 +22,8 @@ terms of any arity are built), with Robinson's algorithm, and proves the three l
   the unifier found followed by `θ` itself, and the unifier found moves no variable outside `E`.
 * `robinson`: the instance of `FusionVariables.Unif`. So `FusionVariables.staged_eq_joint` and
   the theorems after it hold for these terms with no assumption left.
+* `mgu_vars_inst`: the unifier found brings in no variable outside the term and the equations
+  (used by `FusionLoops`).
 -/
 
 namespace RobinsonUnifier
@@ -429,6 +431,132 @@ theorem solve_correct (V : List Nat) (E : List Eqn) :
       | app c d => exact absurd rfl (h5 a b c d)
 
 
+/-! ## The unifier brings in no new variable -/
+
+theorem vars_inst {σ : Subst} {x : Nat} : ∀ t, x ∈ vars (inst σ t) → ∃ z ∈ vars t, x ∈ vars (σ z)
+  | .var z, h => ⟨z, by simp [vars], h⟩
+  | .sym _, h => by simp [inst, vars] at h
+  | .app a b, h => by
+    simp only [inst, vars, List.mem_append] at h
+    rcases h with h | h
+    · obtain ⟨z, hz, h⟩ := vars_inst a h
+      exact ⟨z, by simp [vars, hz], h⟩
+    · obtain ⟨z, hz, h⟩ := vars_inst b h
+      exact ⟨z, by simp [vars, hz], h⟩
+
+/-- Every variable that `σ` puts in place of `y` is `y` itself or a variable of `E`. -/
+def Range (σ : Subst) (E : List Eqn) : Prop := ∀ y x, x ∈ vars (σ y) → x = y ∨ x ∈ varsE E
+
+def RangeResult (V : List Nat) (E : List Eqn) : Prop := ∀ σ, solve V E = some σ → Range σ E
+
+theorem range_none {V : List Nat} {E : List Eqn} (hs : solve V E = none) : RangeResult V E :=
+  fun σ h => by rw [hs] at h; cases h
+
+theorem range_transfer {V : List Nat} {E0 E1 : List Eqn} (hs : solve V E0 = solve V E1)
+    (hV : ∀ y, y ∈ varsE E1 → y ∈ varsE E0) (ih : RangeResult V E1) : RangeResult V E0 := by
+  intro σ h y x hx
+  rw [hs] at h
+  rcases ih σ h y x hx with e | e
+  · exact Or.inl e
+  · exact Or.inr (hV x e)
+
+theorem range_step {V : List Nat} {x : Nat} {t : Term} {E E0 : List Eqn}
+    (hV : ∀ y, y ∈ varsE E0 ↔ y = x ∨ y ∈ vars t ∨ y ∈ varsE E)
+    (hs : solve V E0 = (solve (remove x V) (substE (single x t) E)).map (comp (single x t)))
+    (ih : RangeResult (remove x V) (substE (single x t) E)) : RangeResult V E0 := by
+  intro σ h y z hz
+  rw [hs] at h
+  cases hσ : solve (remove x V) (substE (single x t) E) with
+  | none => rw [hσ] at h; cases h
+  | some σ' =>
+    rw [hσ] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    have r := ih σ' hσ
+    have lift : ∀ w, w ∈ varsE (substE (single x t) E) → w ∈ varsE E0 := by
+      intro w hw
+      rcases varsE_substE_single E hw with ⟨h1, _⟩ | h1
+      · exact (hV w).2 (Or.inr (Or.inr h1))
+      · exact (hV w).2 (Or.inr (Or.inl h1))
+    change z ∈ vars (inst σ' (single x t y)) at hz
+    obtain ⟨w, hw, hzw⟩ := vars_inst _ hz
+    by_cases hy : y = x
+    · subst hy
+      simp only [single, ite_true] at hw
+      rcases r w z hzw with e | e
+      · exact Or.inr ((hV z).2 (Or.inr (Or.inl (e ▸ hw))))
+      · exact Or.inr (lift z e)
+    · simp only [single, hy, ite_false, vars, List.mem_singleton] at hw
+      subst hw
+      rcases r w z hzw with e | e
+      · exact Or.inl e
+      · exact Or.inr (lift z e)
+
+theorem solve_range (V : List Nat) (E : List Eqn) : RangeResult V E := by
+  induction V, E using solve.induct with
+  | case1 V =>
+    intro σ h y x hx
+    simp only [solve, Option.some.injEq] at h
+    subst h
+    simp only [vars, List.mem_singleton] at hx
+    exact Or.inl hx
+  | case2 V x E ih =>
+    exact range_transfer (by simp [solve]) (fun y hy => mem_varsE_cons.2 (Or.inr (Or.inr hy))) ih
+  | case3 V x t E hne hx => exact range_none (by simp [solve, hne, hx])
+  | case4 V x t E hne hxt hxV ih =>
+    exact range_step (fun y => by simp only [mem_varsE_cons, vars, List.mem_singleton])
+      (by simp [solve, hne, hxt, hxV]) ih
+  | case5 V x t E hne hxt hxV => exact range_none (by simp [solve, hne, hxt, hxV])
+  | case6 V f x E hxV ih =>
+    exact range_step (t := .sym f) (fun y => by simp [mem_varsE_cons, vars])
+      (by simp [solve, hxV]) ih
+  | case7 V f x E hxV => exact range_none (by simp [solve, hxV])
+  | case8 V a b x E hx => exact range_none (by simp [solve, hx])
+  | case9 V a b x E hxt hxV ih =>
+    exact range_step (t := .app a b)
+      (fun y => by
+        simp only [mem_varsE_cons, vars, List.mem_singleton]
+        constructor
+        · rintro (h | h | h)
+          · exact Or.inr (Or.inl h)
+          · exact Or.inl h
+          · exact Or.inr (Or.inr h)
+        · rintro (h | h | h)
+          · exact Or.inr (Or.inl h)
+          · exact Or.inl h
+          · exact Or.inr (Or.inr h))
+      (by simp [solve, hxt, hxV]) ih
+  | case10 V a b x E hxt hxV => exact range_none (by simp [solve, hxt, hxV])
+  | case11 V g E ih =>
+    exact range_transfer (by simp [solve]) (fun y hy => mem_varsE_cons.2 (Or.inr (Or.inr hy))) ih
+  | case12 V f g E hfg => exact range_none (by simp [solve, hfg])
+  | case13 V a b c d E ih =>
+    have hV : ∀ y, y ∈ varsE ((a, c) :: (b, d) :: E) →
+        y ∈ varsE ((a.app b, c.app d) :: E) := by
+      intro y hy
+      simp only [mem_varsE_cons, vars, List.mem_append] at hy ⊢
+      rcases hy with h | h | h | h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr (Or.inl (Or.inl h))
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr (Or.inl (Or.inr h))
+      · exact Or.inr (Or.inr h)
+    exact range_transfer (by rw [solve]) hV ih
+  | case14 V head tail h1 h2 h3 h4 h5 =>
+    obtain ⟨l, r⟩ := head
+    cases l with
+    | var x => exact absurd rfl (h1 x r)
+    | sym f =>
+      cases r with
+      | var x => exact absurd rfl (h2 f x)
+      | sym g => exact absurd rfl (h4 f g)
+      | app c d => exact range_none (by rw [solve] <;> assumption)
+    | app a b =>
+      cases r with
+      | var x => exact absurd rfl (h3 a b x)
+      | sym g => exact range_none (by rw [solve] <;> assumption)
+      | app c d => exact absurd rfl (h5 a b c d)
+
 /-! ## The instance -/
 
 theorem mem_varsE {y : Nat} : ∀ {E : List Eqn}, y ∈ varsE E →
@@ -465,5 +593,13 @@ def robinson : FusionVariables.Unif where
     obtain ⟨p, hp, h1 | h1⟩ := mem_varsE hm
     · exact (hu y hy p hp).1 h1
     · exact (hu y hy p hp).2 h1))
+
+/-- The unifier found brings in no variable outside the term and the equations. -/
+theorem mgu_vars_inst {E : List Eqn} {σ : Subst} (h : mgu E = some σ) {t : Term} {x : Nat}
+    (hx : x ∈ vars (inst σ t)) : x ∈ vars t ∨ ∃ p ∈ E, x ∈ vars p.1 ∨ x ∈ vars p.2 := by
+  obtain ⟨z, hz, hxz⟩ := vars_inst t hx
+  rcases solve_range (varsE E) E σ h z x hxz with e | e
+  · exact Or.inl (e ▸ hz)
+  · exact Or.inr (mem_varsE e)
 
 end RobinsonUnifier
