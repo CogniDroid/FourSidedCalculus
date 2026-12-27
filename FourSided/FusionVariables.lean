@@ -16,8 +16,8 @@ constellations without loops.
 
 **Unification** is an interface, `Unif`: a most general unifier, assumed sound and most
 general, which leaves alone any term that shares no variable with the equations it solves.
-First-order terms with Robinson's unification satisfy these laws; this file assumes them and
-does not prove them for a particular term language.
+This file assumes the laws; `RobinsonUnifier` proves them for first-order terms with Robinson's
+unification, so the theorems below hold there with no assumption left.
 
 **Rays** sit at slots (star, place), each with a sign and a term. Two live slots can connect
 when their signs differ and their terms have a common instance (they unify once renamed
