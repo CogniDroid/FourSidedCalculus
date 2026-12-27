@@ -41,3 +41,4 @@ import FourSided.FusionLoops
 import FourSided.PieceSymmetry
 import FourSided.SkeletonBridge
 import FourSided.StagedCut
+import FourSided.GirardReading

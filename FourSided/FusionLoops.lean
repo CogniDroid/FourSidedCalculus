@@ -110,6 +110,10 @@ Both conditions are needed: the late-clash constellation of `LateClash` loses a 
 constellation gives two stars in stages and none all at once, either colour first. Checked by
 computer, they stay needed with mirrors present: with a mirror added to any one star of either
 case, with its own variable or sharing one, the order still changes the result.
+
+In Girard's reading, where a correct diagram gives a result only when it leaves no active ray
+free, neither condition is needed once the first stage takes in every partner of its own rays
+(`GirardReading`).
 -/
 
 namespace FusionLoops
