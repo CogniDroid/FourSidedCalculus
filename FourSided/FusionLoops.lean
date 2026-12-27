@@ -79,9 +79,14 @@ B = [-p(Y), +b(Y), -b(Y)], whose copies close cycles too, there is no competitio
 conditions hold, yet up to six stars there are 11 joint diagrams and 15 staged ones, by stars or
 by colours: a staged diagram fixes the order of a cycle's free rays, which a rotation of the cycle
 changes in the joint diagram. Checked by computer, with the counts predicted by hand. The proposed
-form, checked by computer, not proved here: the diagrams match up to the symmetries of the pieces
-(11 and 11 in this example; on the random constellations below, every run where both conditions
-held agrees when staged diagrams are counted up to them). The second stage's
+form, proved in `PieceSymmetry` for diagrams read by their skeletons (occurrences, stars and
+links, without renamings of variables): two diagrams with the same first stage are isomorphic
+exactly when their second-stage diagrams are, each first-stage result allowed an automorphism of
+its piece (`PieceSymmetry.Cut.isomorphic_iff_staged`), and every diagram is the gluing of its own
+second-stage diagram (`PieceSymmetry.Cut.cut_iso`). Not proved there: that correct and saturated
+depend only on the skeleton, and that every second-stage diagram comes from some diagram. Checked
+by computer: 11 and 11 in this example; on the random constellations below, every run where both
+conditions held agrees when staged diagrams are counted up to them. The second stage's
 constellation has a star for every first-stage result, infinitely many when there are loops,
 while constellations here are finite lists of ray positions; so the second-stage diagrams are
 read on the joint diagram (`Stage2`) and not built on their own. On random constellations the
