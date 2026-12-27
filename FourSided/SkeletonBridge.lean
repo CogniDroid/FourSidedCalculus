@@ -19,9 +19,13 @@ variables, to those skeletons.
 * `saturated_iff`: a diagram is saturated (every ray occurrence with a possible partner is
   linked) exactly when its skeleton is, for the ray positions that have a possible partner.
 * `satS_of_iso`: isomorphic skeletons are saturated together.
+* `connected_iff`: a diagram is connected (not empty, any two occurrences joined by a path of
+  links) exactly when its skeleton is; `connS_iff_of_iso`: isomorphic skeletons whose links lead
+  to occurrences are connected together; `toSkel_closed`: a well-formed diagram's skeleton is
+  such a one.
 
-So saturation is a property of the skeleton, and of its isomorphism class. Not done here:
-correctness, which depends on the renamings, and connectedness.
+So saturation and connectedness are properties of the skeleton, and of its isomorphism class.
+Not done here: correctness, which depends on the renamings.
 -/
 
 namespace SkeletonBridge
@@ -68,5 +72,52 @@ theorem satS_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β} 
 theorem satS_iff_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β} {g : β → α}
     (hI : IsIso e e' f g) {P : Nat × Nat → Prop} : SatS e P ↔ SatS e' P :=
   ⟨satS_of_iso hI, satS_of_iso (isIso_symm hI)⟩
+
+/-- Connected, for a skeleton: an occurrence, and a path of links between any two. -/
+def ConnS {α : Type} (e : Skel α) : Prop :=
+  (∃ v, e.occ v) ∧ ∀ v w, e.occ v → e.occ w → PieceSymmetry.Path e v w
+
+theorem path_iff (d : Diagram U) {v w : Nat} :
+    d.Path (fun _ _ => True) v w ↔ PieceSymmetry.Path (toSkel d) v w := by
+  constructor
+  · intro h
+    induction h with
+    | refl => exact PieceSymmetry.Path.refl _
+    | tail j k _ hl _ ih => exact PieceSymmetry.Path.tail j k ih hl
+  · intro h
+    induction h with
+    | refl => exact Diagram.Path.refl _
+    | tail j k _ hl ih => exact Diagram.Path.tail j k ih hl trivial
+
+/-- A diagram is connected exactly when its skeleton is. -/
+theorem connected_iff (d : Diagram U) : d.Connected ↔ ConnS (toSkel d) := by
+  constructor
+  · rintro ⟨hne, h⟩
+    refine ⟨?_, fun v w hv hw => (path_iff d).1 (h v hv w hw)⟩
+    cases hl : d.occ with
+    | nil => exact absurd hl hne
+    | cons v _ => exact ⟨v, by show v ∈ d.occ; rw [hl]; exact List.mem_cons_self⟩
+  · rintro ⟨⟨v, hv⟩, h⟩
+    refine ⟨fun he => ?_, fun v hv w hw => (path_iff d).2 (h v w hv hw)⟩
+    have hv' : v ∈ d.occ := hv
+    rw [he] at hv'
+    cases hv'
+
+/-- A well-formed diagram's links lead to its occurrences. -/
+theorem toSkel_closed {C : MConstellation U} {d : Diagram U} (hwf : d.WF C) :
+    Closed (toSkel d) :=
+  fun r q _ hl => (hwf.live r q hl).2.1
+
+theorem connS_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β} {g : β → α}
+    (hI : IsIso e e' f g) (hc : Closed e) (h : ConnS e) : ConnS e' := by
+  obtain ⟨⟨v, hv⟩, hp⟩ := h
+  refine ⟨⟨f v, hI.1.1 v hv⟩, fun w₁ w₂ h₁ h₂ => ?_⟩
+  have p := (path_map hI.1 hc (hI.2.1.1 w₁ h₁) (hp _ _ (hI.2.1.1 w₁ h₁) (hI.2.1.1 w₂ h₂))).2
+  rwa [hI.2.2.2 w₁ h₁, hI.2.2.2 w₂ h₂] at p
+
+/-- Isomorphic skeletons whose links lead to occurrences are connected together. -/
+theorem connS_iff_of_iso {α β : Type} {e : Skel α} {e' : Skel β} {f : α → β} {g : β → α}
+    (hI : IsIso e e' f g) (hc : Closed e) : ConnS e ↔ ConnS e' :=
+  ⟨connS_of_iso hI hc, connS_of_iso (isIso_symm hI) (iso_closed (isIso_symm hI) hc)⟩
 
 end SkeletonBridge
