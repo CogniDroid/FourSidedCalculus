@@ -65,19 +65,25 @@ Unification is the interface of `FusionVariables` with one more law (`UnifV.vars
 unifier found brings in no variable outside the term and the equations), proved for Robinson's
 algorithm (`robinsonV`, from `RobinsonUnifier.mgu_vars_inst`).
 
-**Not proved here.** That the correspondence holds class by class, so that the two runs give the
-same results with the same multiplicities: each joint diagram, up to relabelling its
-occurrences, matching exactly one second-stage diagram. The second stage's constellation has a
-star for every first-stage result, infinitely many when there are loops, while constellations
-here are finite lists of ray positions; so the second-stage diagrams are read on the joint
-diagram (`Stage2`) and not built on their own. Checked by computer instead, comparing diagrams
-by their size once expanded, up to six stars, each constellation staged two ways: 747 random
-constellations of three stars without competition and without mirrors, and 413 with mirrors
-allowed (12 of their 826 staged runs too slow to finish). For staging by colours, the same 747
-constellations, each staged two ways (one colour first, then the other): the multiplicities
-agreed in all 1,488 runs where both conditions held, and the results differed in the 6 where they
-did not; with competition, the result sets agreed wherever both conditions held, but in 8 runs
-the multiplicities did not.
+**Not proved here, and not true in general.** That the correspondence holds class by class, so
+that the two runs give the same results with the same multiplicities: each joint diagram, up to
+relabelling its occurrences, matching exactly one second-stage diagram. It fails when a piece has
+a symmetry. With S = [+c(X), -c(X), +p(X)], whose copies close into cycles, and
+B = [-p(Y), +b(Y), -b(Y)], whose copies close cycles too, there is no competition and both
+conditions hold, yet up to six stars there are 11 joint diagrams and 15 staged ones, by stars or
+by colours: a staged diagram fixes the order of a cycle's free rays, which a rotation of the cycle
+changes in the joint diagram. Checked by computer, with the counts predicted by hand. The proposed
+form, open: the diagrams match up to the symmetries of the pieces. The second stage's
+constellation has a star for every first-stage result, infinitely many when there are loops,
+while constellations here are finite lists of ray positions; so the second-stage diagrams are
+read on the joint diagram (`Stage2`) and not built on their own. On random constellations the
+counts agree, comparing diagrams by their size once expanded, up to six stars, each
+constellation staged two ways: 747 random constellations of three stars without competition and
+without mirrors, and 413 with mirrors allowed (12 of their 826 staged runs too slow to finish).
+For staging by colours, the same 747 constellations, each staged two ways (one colour first, then
+the other): the multiplicities agreed in all 1,488 runs where both conditions held, and the
+results differed in the 6 where they did not; with competition, the result sets agreed wherever
+both conditions held, but in 8 runs the multiplicities did not.
 
 Both conditions are needed: the late-clash constellation of `LateClash` loses a partner (fails
 `CondA`), and a first part whose every diagram clashes leaves a partner without results (fails
