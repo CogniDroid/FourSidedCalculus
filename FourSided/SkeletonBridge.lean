@@ -30,8 +30,10 @@ So saturation and connectedness are properties of the skeleton, and of its isomo
 `UnifG` adds one law to the unifier interface of `FusionLoops`: two substitutions can be combined
 into one that acts as the first on one family of terms and as the second on another, when no
 variable occurs in both families (`UnifG.glue`). `robinson_glue` proves it for Robinson's terms,
-so `robinsonG` is an instance with no assumption left. Not done here: using the law to show that
-correctness does not depend on how the occurrences' variables are renamed apart.
+so `robinsonG` is an instance with no assumption left. `translate`: what a well-formed diagram
+already gives, with no further law: for each occurrence, a substitution that undoes one renaming
+of its variables and does another (`Diagram.WF.inv` is enough). Not done here: using the two to
+show that correctness does not depend on how the occurrences' variables are renamed apart.
 -/
 
 namespace SkeletonBridge
@@ -156,5 +158,14 @@ theorem robinson_glue (σ τ : RobinsonUnifier.Subst) (P Q : RobinsonUnifier.Ter
 
 /-- Robinson's unification, with the law for combining substitutions. -/
 def robinsonG : UnifG := { robinsonV with glue := robinson_glue }
+
+/-- For each occurrence, a substitution that turns its terms as renamed in `d'` into its terms as
+renamed in `d`, followed by `θ`: undo the renaming of `d'` (`Diagram.WF.inv`), rename as `d` does,
+then apply `θ`. A well-formed `d'` is all that is needed. -/
+theorem translate {C : MConstellation U} {d d' : Diagram U} (hwf' : d'.WF C) (θ : U.Subst)
+    (v : Nat) : ∃ σ : U.Subst, ∀ t, U.app σ (U.app (d'.ren v) t) = U.app θ (U.app (d.ren v) t) := by
+  obtain ⟨ρ, hρ⟩ := hwf'.inv v
+  refine ⟨U.comp ρ (U.comp (d.ren v) θ), fun t => ?_⟩
+  rw [U.app_comp, U.app_comp, hρ]
 
 end SkeletonBridge
