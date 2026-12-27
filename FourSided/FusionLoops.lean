@@ -15,10 +15,15 @@ import FourSided.RobinsonUnifier
 loops. This file treats loops and copies of stars, following Eng's execution: a result is the
 actualisation of a correct saturated diagram, and a star may occur in a diagram many times.
 
+**Mirrors** (`MConstellation`, `Compat`, `Partner`). A ray position may be a mirror, a self-dual
+ray: it meets rays that are mirrors too, the same ray in a copy of its own star included. Other
+rays meet rays of the opposite sign. With no mirrors this is Eng's duality and the possible
+connections of `FusionVariables` (`partner_eng`).
+
 **Diagrams** (`Diagram`, `Diagram.WF`). Occurrences of stars, each labelled by its star; links
-between ray occurrences, each used once, at possible connections (`Partner`, Eng's dependency
-graph); each occurrence's variables renamed apart. Connected, saturated (every ray occurrence
-with a possible partner is linked) and correct (the link equations have a solution).
+between two different ray occurrences, each used once, at possible connections (`Partner`, Eng's
+dependency graph); each occurrence's variables renamed apart. Connected, saturated (every ray
+occurrence with a possible partner is linked) and correct (the link equations have a solution).
 `saturated_iff_maximal`: saturated is the same as Eng's maximality, since a free ray with a
 possible partner can always be linked to a new copy of the partner's star.
 
@@ -54,11 +59,10 @@ same results with the same multiplicities: each joint diagram, up to relabelling
 occurrences, matching exactly one second-stage diagram. The second stage's constellation has a
 star for every first-stage result, infinitely many when there are loops, while constellations
 here are finite lists of ray positions; so the second-stage diagrams are read on the joint
-diagram (`Stage2`) and not built on their own. Checked by computer instead: 747 random
-constellations of three stars without competition, each staged two ways, comparing diagrams by
-their size once expanded, up to six stars. Mirrors (a ray meeting the same ray in a copy of its
-own star) are left out: as in `FusionVariables`, a possible connection joins rays of opposite
-signs.
+diagram (`Stage2`) and not built on their own. Checked by computer instead, comparing diagrams
+by their size once expanded, up to six stars, each constellation staged two ways: 747 random
+constellations of three stars without competition and without mirrors, and 413 with mirrors
+allowed (12 of their 826 staged runs too slow to finish). Staging by colours is not treated.
 
 Both conditions are needed: the late-clash constellation of `LateClash` loses a partner (fails
 `CondA`), and a first part whose every diagram clashes leaves a partner without results (fails
@@ -259,6 +263,12 @@ theorem compose (ι : U.Subst) (hι : ∀ t, U.app ι t = t) (E : Nat → List (
 
 /-! ## Diagrams with copies of stars -/
 
+/-- A constellation whose ray positions may be mirrors: self-dual rays, which meet rays that are
+mirrors too, the same ray in a copy of its own star included. Other rays meet rays of the
+opposite sign. With no mirrors this is Eng's duality (`partner_eng`). -/
+structure MConstellation (U : UnifV) extends Constellation U.toUnif where
+  mirror : Slot → Prop
+
 /-- A ray occurrence: (occurrence, place in its star). -/
 abbrev ROcc := Nat × Nat
 
@@ -273,7 +283,7 @@ structure Diagram (U : UnifV) where
 
 namespace Diagram
 
-variable (C : Constellation U.toUnif) (d : Diagram U)
+variable (C : MConstellation U) (d : Diagram U)
 
 /-- The ray position of a ray occurrence. -/
 def slot (r : ROcc) : Slot := (d.lab r.1, r.2)
@@ -290,7 +300,7 @@ def rays : List ROcc :=
 
 end Diagram
 
-theorem mem_rays {C : Constellation U.toUnif} {d : Diagram U} {r : ROcc} :
+theorem mem_rays {C : MConstellation U} {d : Diagram U} {r : ROcc} :
     r ∈ d.rays C ↔ d.live C r := by
   constructor
   · intro h
@@ -343,12 +353,35 @@ theorem unifies_linkEqs {θ : U.Subst} {L : List ROcc} {link : ROcc → Option R
     exact h r hr r' hl hk
 
 /-- A possible connection between two ray positions (Eng's dependency graph). -/
-def Partner (C : Constellation U.toUnif) (s t : Slot) : Prop :=
-  Conn C C.term (fun s => s ∈ C.slots) s t
+def Compat (C : MConstellation U) (s t : Slot) : Prop :=
+  (¬ C.mirror s ∧ ¬ C.mirror t ∧ C.sign s ≠ C.sign t) ∨ (C.mirror s ∧ C.mirror t)
+
+def Partner (C : MConstellation U) (s t : Slot) : Prop :=
+  s ∈ C.slots ∧ t ∈ C.slots ∧ Compat C s t ∧ CommonInstance U.toUnif (C.term s) (C.term t)
+
+theorem compat_symm {C : MConstellation U} {s t : Slot} (h : Compat C s t) : Compat C t s := by
+  rcases h with ⟨a, b, c⟩ | ⟨a, b⟩
+  · exact Or.inl ⟨b, a, fun e => c e.symm⟩
+  · exact Or.inr ⟨b, a⟩
+
+theorem partner_symm {C : MConstellation U} {s t : Slot} (h : Partner C s t) : Partner C t s :=
+  ⟨h.2.1, h.1, compat_symm h.2.2.1, ci_symm h.2.2.2⟩
+
+/-- With no mirrors, a possible connection is one of `FusionVariables`: opposite signs, and a
+common instance. -/
+theorem partner_eng {C : MConstellation U} (hm : ∀ s, ¬ C.mirror s) {s t : Slot} :
+    Partner C s t ↔ Conn C.toConstellation C.term (fun s => s ∈ C.slots) s t := by
+  constructor
+  · rintro ⟨hs, ht, hc, hci⟩
+    rcases hc with ⟨-, -, hsg⟩ | ⟨h, -⟩
+    · exact ⟨hs, ht, fun e => hsg (by rw [e]), hsg, hci⟩
+    · exact absurd h (hm s)
+  · rintro ⟨hs, ht, -, hsg, hci⟩
+    exact ⟨hs, ht, Or.inl ⟨hm s, hm t, hsg⟩, hci⟩
 
 namespace Diagram
 
-variable (C : Constellation U.toUnif) (d : Diagram U)
+variable (C : MConstellation U) (d : Diagram U)
 
 /-- All the link equations. -/
 def eqsAll : List (U.Term × U.Term) := linkEqs (d.rays C) d.link (fun _ _ => True) (d.ot C)
@@ -357,6 +390,7 @@ def eqsAll : List (U.Term × U.Term) := linkEqs (d.rays C) d.link (fun _ _ => Tr
 each occurrence's renaming can be undone, and different occurrences share no variable. -/
 structure WF : Prop where
   live : ∀ r r', d.link r = some r' → d.live C r ∧ d.live C r'
+  ne : ∀ r r', d.link r = some r' → r ≠ r'
   symm : ∀ r r', d.link r = some r' → d.link r' = some r
   conn : ∀ r r', d.link r = some r' → Partner C (d.slot r) (d.slot r')
   inv : ∀ v, ∃ ρ : U.Subst, ∀ t, U.app ρ (U.app (d.ren v) t) = t
@@ -398,24 +432,25 @@ theorem path_mono {d : Diagram U} {ok ok' : ROcc → ROcc → Prop} (h : ∀ r r
 /-! ## The first part, and the pieces of a diagram -/
 
 /-- The stars marked `first`, as a constellation. -/
-def firstPart (C : Constellation U.toUnif) (first : Nat → Bool) : Constellation U.toUnif where
+def firstPart (C : MConstellation U) (first : Nat → Bool) : MConstellation U where
   slots := C.slots.filter fun s => first s.1
   sign := C.sign
   term := C.term
+  mirror := C.mirror
 
-theorem mem_firstPart {C : Constellation U.toUnif} {first : Nat → Bool} {s : Slot} :
+theorem mem_firstPart {C : MConstellation U} {first : Nat → Bool} {s : Slot} :
     s ∈ (firstPart C first).slots ↔ s ∈ C.slots ∧ first s.1 = true := by
   simp [firstPart, List.mem_filter]
 
-theorem partner_firstPart {C : Constellation U.toUnif} {first : Nat → Bool} {s t : Slot} :
+theorem partner_firstPart {C : MConstellation U} {first : Nat → Bool} {s t : Slot} :
     Partner (firstPart C first) s t ↔ Partner C s t ∧ first s.1 = true ∧ first t.1 = true := by
-  unfold Partner Conn
+  unfold Partner
   simp only [mem_firstPart]
   constructor
-  · rintro ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hne, hsg, hci⟩
-    exact ⟨⟨hs, ht, hne, hsg, hci⟩, fs, ft⟩
-  · rintro ⟨⟨hs, ht, hne, hsg, hci⟩, fs, ft⟩
-    exact ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hne, hsg, hci⟩
+  · rintro ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hc, hci⟩
+    exact ⟨⟨hs, ht, hc, hci⟩, fs, ft⟩
+  · rintro ⟨⟨hs, ht, hc, hci⟩, fs, ft⟩
+    exact ⟨⟨hs, fs⟩, ⟨ht, ft⟩, hc, hci⟩
 
 /-- A link inside the first part. -/
 def FL (first : Nat → Bool) (d : Diagram U) (r r' : ROcc) : Prop :=
@@ -441,7 +476,7 @@ def piece (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat) (c : Nat) : 
 
 section pieces
 
-variable {C : Constellation U.toUnif} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
+variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
 
 theorem mem_piece_occ {c v : Nat} :
     v ∈ (piece first d pc c).occ ↔ v ∈ d.occ ∧ first (d.lab v) = true ∧ pc v = c := by
@@ -496,6 +531,7 @@ theorem piece_wf (hwf : d.WF C) (hpc : Pieces first d pc) (c : Nat) :
     have e := hpc.stay r r' hl ⟨f1, f2⟩
     obtain ⟨l1, l2⟩ := hwf.live r r' hl
     exact ⟨piece_live.2 ⟨l1, f1, hc⟩, piece_live.2 ⟨l2, f2, e ▸ hc⟩⟩
+  ne r r' h := hwf.ne r r' (piece_link.1 h).2.2.1
   symm r r' h := by
     obtain ⟨f1, hc, hl, f2⟩ := piece_link.1 h
     have e := hpc.stay r r' hl ⟨f1, f2⟩
@@ -549,7 +585,7 @@ theorem path_single {d : Diagram U} {ok : ROcc → ROcc → Prop} {v w j k : Nat
   Diagram.Path.tail j k (Diagram.Path.refl v) hl hok
 
 /-- Paths go both ways, links being read both ways. -/
-theorem path_symm {C : Constellation U.toUnif} {d : Diagram U} (hwf : d.WF C)
+theorem path_symm {C : MConstellation U} {d : Diagram U} (hwf : d.WF C)
     {ok : ROcc → ROcc → Prop} (hok : ∀ r r', ok r r' → ok r' r) {u v : Nat}
     (hp : d.Path ok u v) : d.Path ok v u := by
   induction hp with
@@ -558,7 +594,7 @@ theorem path_symm {C : Constellation U.toUnif} {d : Diagram U} (hwf : d.WF C)
 
 section pieces2
 
-variable {C : Constellation U.toUnif} {first : Nat → Bool} {d : Diagram U}
+variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U}
 
 theorem fl_symm : ∀ r r', FL first d r r' → FL first d r' r := fun _ _ h => ⟨h.2, h.1⟩
 
@@ -614,7 +650,7 @@ end pieces2
 
 section stage2
 
-variable (C : Constellation U.toUnif) (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat)
+variable (C : MConstellation U) (first : Nat → Bool) (d : Diagram U) (pc : Nat → Nat)
   (σs : Nat → U.Subst)
 
 /-- The term of a ray occurrence in the second stage: for an occurrence in the first part, its
@@ -633,13 +669,13 @@ def eqsCross : List (U.Term × U.Term) :=
 def eqsQ : List (U.Term × U.Term) :=
   linkEqs (d.rays C) d.link (fun r r' => ¬ FL first d r r') (qt C first d pc σs)
 
-/-- A possible partner in the second stage, for a ray of sign `sg` and term `u`: a ray of a star
-outside the first part, or a free ray of some first-stage result. -/
-def PsiPartner (sg : Bool) (u : U.Term) : Prop :=
-  (∃ t ∈ C.slots, first t.1 = false ∧ C.sign t ≠ sg ∧ CommonInstance U.toUnif u (C.term t)) ∨
+/-- A possible partner in the second stage, for a ray from the position `s` with term `u`: a ray
+of a star outside the first part, or a free ray of some first-stage result. -/
+def PsiPartner (s : Slot) (u : U.Term) : Prop :=
+  (∃ t ∈ C.slots, first t.1 = false ∧ Compat C s t ∧ CommonInstance U.toUnif u (C.term t)) ∨
   (∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first) ∧
     U.mgu (P.eqsAll (firstPart C first)) = some σ ∧ P.live (firstPart C first) r ∧
-    P.link r = none ∧ C.sign (P.slot r) ≠ sg ∧ CommonInstance U.toUnif u (U.app σ (P.ot C r)))
+    P.link r = none ∧ Compat C s (P.slot r) ∧ CommonInstance U.toUnif u (U.app σ (P.ot C r)))
 
 /-- Paths of the second stage: along links that leave the first part, or within a piece. -/
 inductive QPath : Nat → Nat → Prop
@@ -658,14 +694,14 @@ def Stage2 : Prop :=
   (∀ r r', d.link r = some r' → ¬ FL first d r r' →
     CommonInstance U.toUnif (qt C first d pc σs r) (qt C first d pc σs r')) ∧
   (∀ r, d.live C r → d.link r = none →
-    ¬ PsiPartner C first (C.sign (d.slot r)) (qt C first d pc σs r)) ∧
+    ¬ PsiPartner C first (d.slot r) (qt C first d pc σs r)) ∧
   (∃ σ₂, U.mgu (eqsQ C first d pc σs) = some σ₂)
 
 end stage2
 
 /-- (a) No lost partner: a free ray of a first-stage result can still meet, after that result's
 unifier, every possible partner it has outside the first part. -/
-def CondA (C : Constellation U.toUnif) (first : Nat → Bool) : Prop :=
+def CondA (C : MConstellation U) (first : Nat → Bool) : Prop :=
   ∀ (P : Diagram U) (σ : U.Subst), P.CorrectSat (firstPart C first) →
     U.mgu (P.eqsAll (firstPart C first)) = some σ →
     ∀ r, P.live (firstPart C first) r → P.link r = none →
@@ -674,7 +710,7 @@ def CondA (C : Constellation U.toUnif) (first : Nat → Bool) : Prop :=
 
 /-- (b) No vanished partner: a ray outside the first part whose possible partner is in the first
 part can still meet that partner as a free ray of some first-stage result. -/
-def CondB (C : Constellation U.toUnif) (first : Nat → Bool) : Prop :=
+def CondB (C : MConstellation U) (first : Nat → Bool) : Prop :=
   ∀ s ∈ C.slots, first s.1 = false → ∀ t, first t.1 = true → Partner C s t →
     ∃ (P : Diagram U) (σ : U.Subst) (r : ROcc), P.CorrectSat (firstPart C first) ∧
       U.mgu (P.eqsAll (firstPart C first)) = some σ ∧ P.live (firstPart C first) r ∧
@@ -682,7 +718,7 @@ def CondB (C : Constellation U.toUnif) (first : Nat → Bool) : Prop :=
 
 section main
 
-variable {C : Constellation U.toUnif} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
+variable {C : MConstellation U} {first : Nat → Bool} {d : Diagram U} {pc : Nat → Nat}
   {σs : Nat → U.Subst}
 
 theorem ci_qt_left {r : ROcc} {u : U.Term} (h : CommonInstance U.toUnif (qt C first d pc σs r) u) :
@@ -693,10 +729,10 @@ theorem ci_qt_left {r : ROcc} {u : U.Term} (h : CommonInstance U.toUnif (qt C fi
   · exact ci_left h
 
 theorem partner_of_ci {r : ROcc} {t : Slot} (hr : d.live C r) (ht : t ∈ C.slots)
-    (hsg : C.sign t ≠ C.sign (d.slot r))
+    (hc : Compat C (d.slot r) t)
     (h : CommonInstance U.toUnif (C.term (d.slot r)) (C.term t)) :
     Partner C (d.slot r) t :=
-  ⟨hr.2, ht, fun e => hsg (by rw [e]), fun e => hsg e.symm, h⟩
+  ⟨hr.2, ht, hc, h⟩
 
 theorem unifies_split {θ : U.Subst} :
     Unifies U.toUnif θ (d.eqsAll C) ↔
@@ -884,7 +920,7 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
     · -- saturated
       rintro r hr ⟨t, ht⟩ hnone
       have hts : t ∈ C.slots := ht.2.1
-      have hsg : C.sign t ≠ C.sign (d.slot r) := fun e => ht.2.2.2.1 e.symm
+      have hsg : Compat C (d.slot r) t := ht.2.2.1
       by_cases fr : first (d.lab r.1) = true
       · have hlive : (piece first d pc (pc r.1)).live (firstPart C first) r :=
           piece_live.2 ⟨hr, fr, rfl⟩
@@ -910,7 +946,7 @@ theorem cut_expand (hnc : NoComp (Partner C)) (ha : CondA C first) (hb : CondB C
         · left
           refine ⟨t, hts, by simpa using ft, hsg, ?_⟩
           rw [hq]
-          exact ci_ren (hwf.inv r.1) ht.2.2.2.2
+          exact ci_ren (hwf.inv r.1) ht.2.2.2
     · -- correct
       obtain ⟨σ₁, hm, hq⟩ := first_stage hwf hpc hσs σ₂
       have h₂ : IsMGU U.toUnif σ₂ (appE U.toUnif σ₁ (eqsCross C first d)) :=
@@ -960,7 +996,7 @@ def Extends (d d' : Diagram U) : Prop :=
 
 /-- Maximal, Eng's saturation: no connected well-formed extension adds a link at a ray
 occurrence of `d`. -/
-def Maximal (C : Constellation U.toUnif) (d : Diagram U) : Prop :=
+def Maximal (C : MConstellation U) (d : Diagram U) : Prop :=
   ∀ d' : Diagram U, d'.WF C → d'.Connected → Extends d d' →
     ∀ r, d.live C r → d'.link r = d.link r
 
@@ -974,7 +1010,7 @@ theorem lt_foldr_max_succ : ∀ {l : List Nat} {v : Nat}, v ∈ l → v < l.fold
 /-- **Saturated means maximal.** A connected well-formed diagram is saturated, every ray
 occurrence with a possible partner linked, exactly when no extension adds a link: a free ray
 with a possible partner can always be linked to a new copy of the partner's star. -/
-theorem saturated_iff_maximal {C : Constellation U.toUnif} {d : Diagram U} (hwf : d.WF C)
+theorem saturated_iff_maximal {C : MConstellation U} {d : Diagram U} (hwf : d.WF C)
     (hcon : d.Connected) : d.Saturated C ↔ Maximal C d := by
   constructor
   · intro hsat d' hwf' _ hext r hr
@@ -1021,7 +1057,8 @@ theorem saturated_iff_maximal {C : Constellation U.toUnif} {d : Diagram U} (hwf 
       have hqr : q ≠ r := fun e => by rw [e, hnone] at h; cases h
       rw [link_old q hq.1 hqr, h]
     have hwf' : d'.WF C := by
-      refine ⟨fun q q' h => ?_, fun q q' h => ?_, fun q q' h => ?_, hwf.inv, hwf.apart⟩
+      refine ⟨fun q q' h => ?_, fun q q' h => ?_, fun q q' h => ?_, fun q q' h => ?_, hwf.inv,
+        hwf.apart⟩
       · by_cases hqr : q = r
         · subst hqr
           rw [link_r] at h; cases h
@@ -1033,6 +1070,16 @@ theorem saturated_iff_maximal {C : Constellation U.toUnif} {d : Diagram U} (hwf 
           · have h' : d.link q = some q' := by simpa [d', hqr, hqn] using h
             obtain ⟨l1, l2⟩ := hwf.live q q' h'
             exact ⟨live_old q l1, live_old q' l2⟩
+      · by_cases hqr : q = r
+        · subst hqr
+          rw [link_r] at h; cases h
+          exact fun e => hnr e.symm
+        · by_cases hqn : q = (n, t.2)
+          · subst hqn
+            rw [link_n] at h; cases h
+            exact hnr
+          · have h' : d.link q = some q' := by simpa [d', hqr, hqn] using h
+            exact hwf.ne q q' h'
       · by_cases hqr : q = r
         · subst hqr
           rw [link_r] at h; cases h
@@ -1050,7 +1097,7 @@ theorem saturated_iff_maximal {C : Constellation U.toUnif} {d : Diagram U} (hwf 
         · by_cases hqn : q = (n, t.2)
           · subst hqn
             rw [link_n] at h; cases h
-            rw [slot_new, slot_old _ hr.1]; exact conn_symm C ht
+            rw [slot_new, slot_old _ hr.1]; exact partner_symm ht
           · have h' : d.link q = some q' := by simpa [d', hqr, hqn] using h
             obtain ⟨l1, l2⟩ := hwf.live q q' h'
             rw [slot_old q l1.1, slot_old q' l2.1]
