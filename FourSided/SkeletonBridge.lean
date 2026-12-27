@@ -40,9 +40,11 @@ second, as `θ` acts on them as renamed in the first (`Diagram.WF.apart` gives t
 `correct_of_skel`, `correct_iff_of_skel`: two well-formed diagrams with the same occurrences,
 stars and links, differing at most in how their occurrences' variables are renamed apart, are
 correct together. So correctness, like saturation and connectedness, is a property of the
-skeleton, under the combining law (which Robinson's terms satisfy). Not done here: the same for
-isomorphic skeletons numbered differently (an isomorphism moves occurrences, and renamings must
-be moved with them).
+skeleton, under the combining law (which Robinson's terms satisfy).
+`correct_iff_of_iso`: the same for isomorphic skeletons numbered differently (the renamings are
+moved along the isomorphism, `transport`). `correctSat_iff_of_iso`: so two well-formed diagrams
+with isomorphic skeletons are correct and saturated together, which is what `PieceSymmetry`
+needs to count executions by skeletons.
 -/
 
 namespace SkeletonBridge
@@ -249,5 +251,72 @@ theorem correct_iff_of_skel {U : UnifG} {C : MConstellation U.toUnifV} {d d' : D
     (hlink : d'.link = d.link) : d.Correct C ↔ d'.Correct C :=
   ⟨correct_of_skel hwf' hocc hlab hlink,
     correct_of_skel hwf hocc.symm hlab.symm hlink.symm⟩
+
+/-- The skeleton of `d'` with the renamings of `d` moved along `g`. -/
+def transport (d d' : Diagram U) (g : Nat → Nat) : Diagram U where
+  occ := d'.occ
+  lab := d'.lab
+  link := d'.link
+  ren w := d.ren (g w)
+
+/-- Moving the renamings along an isomorphism keeps correctness: the equations are the same,
+reindexed. -/
+theorem correct_transport {C : MConstellation U} {d d' : Diagram U} {f g : Nat → Nat}
+    (hwf' : d'.WF C) (hI : IsIso (toSkel d) (toSkel d') f g) (h : d.Correct C) :
+    (transport d d' g).Correct C := by
+  obtain ⟨σ, hσ⟩ := h
+  have hU := (mgu_isMGU hσ).1
+  apply mgu_of_unifies (θ := σ)
+  show Unifies U.toUnif σ (linkEqs ((transport d d' g).rays C) d'.link (fun _ _ => True)
+    ((transport d d' g).ot C))
+  rw [unifies_linkEqs]
+  intro r hr r' hl _
+  have hr' : (transport d d' g).live C r := mem_rays.1 hr
+  have hl2 := hwf'.live r r' hl
+  have lab1 : d.lab (g r.1) = d'.lab r.1 := hI.2.1.2.1 r.1 hr'.1
+  have lab2 : d.lab (g r'.1) = d'.lab r'.1 := hI.2.1.2.1 r'.1 hl2.2.1
+  have hlk : d.link (g r.1, r.2) = some (g r'.1, r'.2) := by
+    have e := hI.2.1.2.2 r.1 hr'.1 r.2
+    show (toSkel d).link (g r.1, r.2) = _
+    rw [e]
+    show Option.map (mv g) (d'.link r) = _
+    rw [hl]; rfl
+  have hlive : d.live C (g r.1, r.2) := by
+    refine ⟨hI.2.1.1 r.1 hr'.1, ?_⟩
+    show (d.lab (g r.1), r.2) ∈ C.slots
+    rw [lab1]; exact hr'.2
+  have e := (unifies_linkEqs.1 hU) (g r.1, r.2) (mem_rays.2 hlive) (g r'.1, r'.2) hlk trivial
+  show U.app σ (U.app (d.ren (g r.1)) (C.term (d'.lab r.1, r.2))) =
+    U.app σ (U.app (d.ren (g r'.1)) (C.term (d'.lab r'.1, r'.2)))
+  rw [← lab1, ← lab2]
+  exact e
+
+/-- **Correctness is a property of the skeleton's isomorphism class.** -/
+theorem correct_of_iso {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.toUnifV}
+    {f g : Nat → Nat} (hwf' : d'.WF C) (hI : IsIso (toSkel d) (toSkel d') f g)
+    (h : d.Correct C) : d'.Correct C :=
+  correct_of_skel (d := transport d d' g) hwf' rfl rfl rfl (correct_transport hwf' hI h)
+
+theorem correct_iff_of_iso {U : UnifG} {C : MConstellation U.toUnifV} {d d' : Diagram U.toUnifV}
+    {f g : Nat → Nat} (hwf : d.WF C) (hwf' : d'.WF C) (hI : IsIso (toSkel d) (toSkel d') f g) :
+    d.Correct C ↔ d'.Correct C :=
+  ⟨correct_of_iso hwf' hI, correct_of_iso hwf (isIso_symm hI)⟩
+
+/-- **Two well-formed diagrams with isomorphic skeletons are correct and saturated together.** -/
+theorem correctSat_iff_of_iso {U : UnifG} {C : MConstellation U.toUnifV}
+    {d d' : Diagram U.toUnifV} {f g : Nat → Nat} (hwf : d.WF C) (hwf' : d'.WF C)
+    (hI : IsIso (toSkel d) (toSkel d') f g) : d.CorrectSat C ↔ d'.CorrectSat C := by
+  have hc := connected_iff d
+  have hc' := connected_iff d'
+  have hs := saturated_iff C d
+  have hs' := saturated_iff C d'
+  have cI := connS_iff_of_iso hI (toSkel_closed hwf)
+  have sI := satS_iff_of_iso hI (P := fun s => ∃ t, Partner C s t)
+  have kI := correct_iff_of_iso hwf hwf' hI
+  constructor
+  · rintro ⟨-, h1, h2, h3⟩
+    exact ⟨hwf', hc'.2 (cI.1 (hc.1 h1)), hs'.2 (sI.1 (hs.1 h2)), kI.1 h3⟩
+  · rintro ⟨-, h1, h2, h3⟩
+    exact ⟨hwf, hc.2 (cI.2 (hc'.1 h1)), hs.2 (sI.2 (hs'.1 h2)), kI.2 h3⟩
 
 end SkeletonBridge
