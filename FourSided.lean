@@ -25,6 +25,7 @@ import FourSided.TieCut
 import FourSided.TieShadow
 import FourSided.BothWays
 import FourSided.Holding
+import FourSided.HoldingNoDrop
 import FourSided.ReversalNoSquare
 import FourSided.ChainCancel
 import FourSided.ChainWeights
